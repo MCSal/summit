@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Summit</title>
+<meta name="description" content="Summit — foco e organização das tuas tarefas.">
+<meta name="theme-color" content="#edf1f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b141e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Summit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: uma "subida" — cabeçalho com altímetro do dia, navegação por camadas, uma coluna de trabalho larga + coluna lateral estreita */
+:root{
+  --bg:#edf1f6; --surface:#ffffff; --sunk:#e3e9f1; --ink:#101d2b; --muted:#56677a; --line:#d3dce7;
+  --accent:#1d5bd8; --accent-soft:#dfe8fb; --accent-ink:#ffffff; --summit:#0a3584;
+  --granite:#7b8695; --granite-soft:#e6e9ee; --ok:#1d7f55; --ok-soft:#dcf1e6; --warn:#a86a12; --warn-soft:#f8ecd6; --bad:#b93d29; --bad-soft:#f7e0db;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif; --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b141e; --surface:#111d2a; --sunk:#0e1823; --ink:#e4ecf5; --muted:#91a3b6; --line:#22344a;
+  --accent:#5c95ff; --accent-soft:#16294a; --accent-ink:#06142c; --summit:#b2cbff;
+  --granite:#6f7d8c; --granite-soft:#1a2633; --ok:#4fc28d; --ok-soft:#10301f; --warn:#e2a64a; --warn-soft:#33260f; --bad:#f07b65; --bad-soft:#3a1912; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b141e; --surface:#111d2a; --sunk:#0e1823; --ink:#e4ecf5; --muted:#91a3b6; --line:#22344a;
+  --accent:#5c95ff; --accent-soft:#16294a; --accent-ink:#06142c; --summit:#b2cbff;
+  --granite:#6f7d8c; --granite-soft:#1a2633; --ok:#4fc28d; --ok-soft:#10301f; --warn:#e2a64a; --warn-soft:#33260f; --bad:#f07b65; --bad-soft:#3a1912; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 64px}
+h1,h2,h3{font-family:var(--display);font-stretch:78%;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:750;text-transform:uppercase;letter-spacing:.02em}
+h3{font-size:17px;font-weight:700}
+.eyebrow{font-family:var(--display);font-stretch:90%;text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;font-weight:650;color:var(--muted)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Header */
+.top{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.top .date{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:6px}
+.alti{display:flex;gap:14px;align-items:center}
+.alti svg{width:150px;height:auto;display:block}
+.alti .num{font-family:var(--display);font-stretch:70%;font-size:52px;font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
+.alti .lbl{font-size:12px;color:var(--muted);max-width:150px;line-height:1.3}
+.mfact{max-width:330px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mfact .eyebrow{color:var(--accent)}
+.mfact .mt{font-family:var(--display);font-stretch:85%;font-weight:750;font-size:17px;line-height:1.15}
+.mfact .mx{font-size:12.5px;line-height:1.4;color:var(--muted)}
+@media (max-width:880px){.alti{align-items:flex-start}.alti svg{width:110px;flex:0 0 auto}.mfact{max-width:none}}
+.sync{font-size:11.5px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--granite);display:inline-block}
+.sync.ok i{background:var(--ok)} .sync.err i{background:var(--bad)}
+
+/* Nav */
+nav.tabs{display:flex;gap:4px;margin:16px 0 22px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:0 0 auto;text-decoration:none;color:var(--muted);font-family:var(--display);font-stretch:85%;text-transform:uppercase;letter-spacing:.08em;font-weight:650;font-size:13px;padding:9px 14px;border-radius:999px;display:inline-flex;gap:8px;align-items:center}
+nav.tabs a:hover{color:var(--ink);background:var(--sunk)}
+nav.tabs a.on{background:var(--ink);color:var(--bg)}
+nav.divtabs{margin:-12px 0 20px;padding-top:10px;border-top:1px solid var(--line);gap:2px}
+nav.divtabs button{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-family:var(--body);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+nav.divtabs button:hover{color:var(--ink);background:var(--sunk)}
+nav.divtabs button.on{background:var(--accent-soft);color:var(--accent)}
+nav.divtabs .mono{font-size:11px;opacity:.7}
+nav.tabs .badge{font-family:var(--mono);font-size:11px;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 7px;letter-spacing:0}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+.col{display:flex;flex-direction:column;gap:22px;min-width:0}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:1fr}}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel.sunk{background:var(--sunk);border-color:transparent}
+.panel-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+
+/* Summit goals */
+.summit{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.summit-head{background:var(--summit);color:var(--bg);padding:16px 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.summit-head .eyebrow{color:inherit;opacity:.75}
+.summit-head h2{color:inherit}
+.goal{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;padding:16px 18px;border-top:1px solid var(--line);align-items:start}
+.goal:first-of-type{border-top:0}
+.goal .n{font-family:var(--display);font-stretch:70%;font-weight:800;font-size:30px;line-height:1;color:var(--accent)}
+.goal .t{font-weight:650;font-size:16px}
+.goal .next{margin-top:6px;font-size:13.5px;color:var(--muted)}
+.goal .next b{color:var(--ink);font-weight:600}
+.bar{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--sunk)}
+.notes{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.notes textarea{min-height:90px;background:var(--surface)}
+.tx.editable{cursor:pointer;border-radius:4px}
+.tx.editable:hover{background:var(--sunk)}
+.btn.ghost.on{background:var(--accent-soft);color:var(--accent)}
+.btn.sm{padding:5px 9px;font-size:12.5px}
+.btn.big{padding:12px 18px;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1;min-width:0}
+input[type=text],input[type=date],textarea,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:64px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
+
+/* MIT */
+.mit{border:2px solid var(--ink);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.mit .what{font-family:var(--display);font-stretch:82%;font-size:24px;font-weight:750;line-height:1.15}
+.mit.empty .what{color:var(--muted);font-weight:500}
+
+/* Task rows */
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .tx{min-width:0;overflow-wrap:anywhere}
+.row .meta{font-size:12px;color:var(--muted)}
+.row.done .tx{text-decoration:line-through;color:var(--muted)}
+.chk{width:20px;height:20px;border:2px solid var(--granite);border-radius:5px;background:transparent;padding:0;display:grid;place-items:center;margin-top:1px}
+.chk.on{background:var(--ok);border-color:var(--ok)}
+.chk.on::after{content:"";width:9px;height:5px;border:2px solid var(--surface);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.acts{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;background:var(--accent-soft);color:var(--accent);margin-right:6px;vertical-align:1px}
+.tag.g{background:var(--granite-soft);color:var(--muted)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.bad{background:var(--bad-soft);color:var(--bad)}
+.alert{font-size:13px;border-radius:8px;padding:9px 12px;background:var(--warn-soft);color:var(--warn);font-weight:550}
+.empty-s{font-size:13.5px;color:var(--muted);padding:6px 0}
+
+/* Distraction log */
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.dbtn{border:1px solid var(--line);background:var(--granite-soft);border-radius:8px;padding:8px 10px;text-align:left;font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.dbtn:hover{border-color:var(--granite)}
+.dbtn span{font-family:var(--mono);font-weight:400;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;border-radius:99px;padding:4px 11px;font-size:12.5px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.tip{border-left:3px solid var(--accent);padding:2px 0 2px 12px;font-size:13.5px}
+.tip b{display:block;font-family:var(--display);font-stretch:85%;text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:var(--accent);margin-bottom:2px}
+
+/* Filter */
+.card-t{border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--surface)}
+.card-t .tt{font-weight:650;overflow-wrap:anywhere}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.q{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px;background:transparent;text-align:left;line-height:1.3}
+.q b{display:block;font-family:var(--mono);font-size:11px;margin-top:3px;color:var(--muted);font-weight:600}
+.q.y{border-color:var(--ok);background:var(--ok-soft)} .q.y b{color:var(--ok)}
+.q.n{border-color:var(--granite);background:var(--granite-soft)}
+.verdicts{display:flex;gap:6px;flex-wrap:wrap}
+.vb{border:1px solid var(--line);background:transparent;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:600}
+.vb:hover{border-color:var(--ink)}
+.vb.sug{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.sub{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sub select,.sub input{width:auto;flex:1;min-width:140px}
+@media (max-width:520px){.qs{grid-template-columns:1fr}}
+
+/* Focus timer */
+.timer{text-align:center;padding:28px 18px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.clock{font-family:var(--mono);font-size:clamp(64px,15vw,120px);font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ring{width:100%;max-width:520px;height:8px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.ring>i{display:block;height:100%;background:var(--accent);transition:width 1s linear}
+.timer .task{font-family:var(--display);font-stretch:82%;font-size:22px;font-weight:700;max-width:620px;overflow-wrap:anywhere}
+.pre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;text-align:left}
+.pre label{display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
+@media (max-width:520px){.pre,.dgrid{grid-template-columns:1fr}}
+
+/* Charts */
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-family:var(--mono);font-size:10px}
+.hbar{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13px;padding:3px 0}
+.hbar .tr{height:10px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.hbar .tr i{display:block;height:100%;background:var(--granite);border-radius:99px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--sunk);border-radius:8px;padding:12px}
+.stat .v{font-family:var(--display);font-stretch:72%;font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.stat .k{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* Rituals */
+.rit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:880px){.rit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.rit{grid-template-columns:1fr}}
+.rit .colr{display:flex;flex-direction:column;gap:8px}
+.rit label{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;cursor:pointer;line-height:1.35}
+.rit input,.pre input{accent-color:var(--accent);width:16px;height:16px;margin-top:1px;flex:0 0 auto}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:600}
+.principle{background:var(--accent);color:var(--accent-ink);border-radius:var(--r);padding:18px;text-align:center}
+.principle .big{font-family:var(--display);font-stretch:75%;font-size:clamp(26px,4.5vw,38px);font-weight:800;line-height:1}
+
+/* Ações */
+.divs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.dv{border-top:3px solid var(--ink)}
+.dv.none{border-top-color:var(--granite)}
+.dv>.panel-h>div:first-child{flex:1 1 200px!important}
+.dv>.panel-h>.acts{margin-left:auto}
+.dv.daily{grid-column:1/-1;border-top-color:var(--accent);background:linear-gradient(var(--accent-soft),var(--surface) 70px)}
+.dv.daily h3{font-size:20px}
+.dv.tom{border-top-color:var(--summit);background:linear-gradient(var(--sunk),var(--surface) 70px)}
+.dv.burg{border-top-color:var(--bad);background:linear-gradient(var(--bad-soft),var(--surface) 70px)}
+.dv.bact{border-top-color:var(--ink);background:var(--surface)}
+.dv.deleg{border-top-color:var(--warn);background:linear-gradient(var(--warn-soft),var(--surface) 70px)}
+.dv.daily .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:6px 28px;align-items:start}
+.groups{display:flex;flex-direction:column;gap:6px}
+.tgrp{display:flex;flex-direction:column;min-width:0}
+.tgrp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0 4px;border-bottom:1px solid var(--ink);font-family:var(--display);font-stretch:85%;text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;font-weight:700}
+.tgrp-h .mono{letter-spacing:0;color:var(--muted);font-weight:400}
+.tgrp .row:first-of-type{border-top:0}
+.ico{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-size:11px;margin-right:6px;vertical-align:-1px;font-family:var(--body);letter-spacing:0}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:6px}
+.addrow.s{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.addrow.s input[type=text]{grid-column:1/-1}
+@media (min-width:880px){.dv.wide{grid-column:span 2}}
+.divs.single>.dv{grid-column:1/-1}
+.addrow.c{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+.addrow.c input[type=text]{grid-column:1/-1}
+@media (max-width:520px){.addrow.c{grid-template-columns:1fr 1fr}}
+.cgrp{display:flex;flex-direction:column}
+.cgrp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:6px;padding:8px 12px;margin-top:14px;font-family:var(--display);font-stretch:85%;text-transform:uppercase;letter-spacing:.1em;font-weight:750;font-size:13px}
+.cgrp-h .mono{font-weight:400;opacity:.7;letter-spacing:0;text-transform:none;font-family:var(--mono);font-size:12px}
+.subed select.mini{width:auto;padding:1px 4px;font-size:11.5px;border-radius:5px;margin-left:2px}
+.catchips .chip{font-size:13px;padding:5px 12px}
+.ordlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ordlist li{display:grid;grid-template-columns:20px 22px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--sunk);border:1px solid transparent;border-radius:8px;padding:6px 10px;cursor:grab}
+.ordlist li.drag{opacity:.4}
+.ordlist li.over{border-color:var(--accent);background:var(--accent-soft)}
+.ordlist .grip{color:var(--muted);letter-spacing:-2px}
+.ordlist .nm{font-weight:600;overflow-wrap:anywhere}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.sgrp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--sunk);border-radius:6px;padding:7px 10px;margin-top:8px;font-weight:700;font-size:14px}
+.sgrp-h .mono{font-weight:400;color:var(--muted);font-size:12px}
+.subchips{display:flex;gap:5px;flex-wrap:wrap}
+.subchips .chip{font-size:12px;padding:3px 9px}
+.subchips .chip .mono{opacity:.65;margin-left:3px}
+.subed{background:var(--sunk);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.subed .chip{display:inline-flex;gap:6px;align-items:center;background:var(--surface)}
+.subed .chip b{font-weight:400;color:var(--muted);cursor:pointer}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.qa #qa{grid-column:1/-1}
+@media (max-width:880px){.qa{grid-template-columns:1fr 1fr}.qa input[type=text]{grid-column:1/-1}}
+.editor{background:var(--sunk);border-radius:8px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 10px}
+.editor .full{grid-column:1/-1}
+.editor .field label{font-size:12px}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:8px 10px;font-weight:550}
+.dsum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.dsum:first-of-type{border-top:0}
+.dsum:hover{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.runbar{position:fixed;left:0;right:0;bottom:0;background:var(--summit);color:var(--bg);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;gap:10px;align-items:center;z-index:40;font-size:14px}
+.runbar a{color:inherit;font-weight:700}
+.runbar .mono{font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="greet">Foca no que importa.</h1>
+      <div class="date"><span id="dateTxt"></span> · <span class="sync" id="sync"><i></i><span>a ligar…</span></span></div>
+    </div>
+    <div class="alti" id="alti"></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <nav class="tabs divtabs" id="divtabs" aria-label="Divisões"></nav>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
+const z=n=>String(n).padStart(2,'0');
+const dkey=(d=new Date())=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+const T=()=>dkey();
+
+const DTYPES=[['reunioes','Reuniões'],['emails','Emails'],['redes','Redes sociais'],['ficticio','Trabalho fictício'],['alheias','Expectativas alheias'],['interrup','Interrupções']];
+const DMAP=Object.fromEntries(DTYPES);
+const MORNING=[
+ ['Planear',['Rever os 3 objetivos','Identificar o que não é essencial','Fechar separadores e apps desnecessários','Marcar os blocos de foco na agenda']],
+ ['Proteger',['Recusar pedidos de pouco valor','Delegar o que outros podem fazer','Verificar o progresso nas prioridades','Remover uma distração recorrente']],
+ ['Executar',['Agenda intencional, não reativa','Fazer primeiro o mais importante','Registar o progresso','Fechar o dia com uma revisão rápida']],
+ ['Repor',['Ajustar e recomeçar amanhã','Tornar o foco um hábito diário','Estar presente, não apenas ocupado','Continuar']]
+];
+const TIPS=[
+ ['O foco acumula','Pequenas ações consistentes criam resultados extraordinários. O erro comum é tentar fazer tudo.'],
+ ['Progresso vence perfeição','Não esperes pelo momento perfeito. Envia, aprende, ajusta.'],
+ ['Filtro 90/10','Antes de dizer que sim, pergunta: isto faz avançar um dos meus três objetivos?'],
+ ['A pergunta-chave','O que realmente importa? Tudo o resto é ruído até prova em contrário.'],
+ ['Próximo passo','Um objetivo sem próximo passo visível é um desejo. Parte-o até caber num bloco.']
+];
+
+const DEFAULT=()=>({v:9,rev:0,updatedAt:0,goals:[],items:[],sessions:[],distractions:[],morning:{},reviews:{},notList:[],weekCut:'',mit:{},running:null,settings:{mins:50,dmins:10},pre:{},areas:DEFAULT_AREAS()});
+function DEFAULT_AREAS(){return ['Pessoal','Trabalho'].map((n,i)=>({id:'a'+i,name:n}))}
+/* v2 migration renames a0 and adds its subcategories */
+let S=DEFAULT();
+var ui;ui={tab:'acoes',focusPick:'',addStepFor:'',af:'todas',editId:'',renameId:'',confirmDiv:''};
+load(S);
+
+/* ---------- persistence ---------- */
+let docRef=null,saveT=null,saving=false,dirty=false;
+function setSync(k){const el=$('#sync');el.className='sync '+(k==='ok'?'ok':k==='err'?'err':'');el.lastChild.textContent=k==='ok'?'sincronizado':k==='err'?'erro ao guardar · guardado neste dispositivo':k==='saving'?'a guardar…':'guardado neste dispositivo';}
+function prune(){const lim=Date.now()-200*864e5;S.sessions=S.sessions.filter(s=>s.start>lim);S.distractions=S.distractions.filter(d=>d.ts>lim);}
+function persist(){S.rev=(S.rev||0)+1;S.updatedAt=Date.now();prune();try{localStorage.setItem('r90',JSON.stringify(S))}catch(e){}
+  if(docRef){dirty=true;setSync('saving');clearTimeout(saveT);saveT=setTimeout(flush,600)}}
+async function flush(){if(!docRef||saving||!dirty)return;saving=true;dirty=false;
+  try{await docRef.set({json:JSON.stringify(S),rev:S.rev,updatedAt:S.updatedAt});setSync('ok')}
+  catch(e){dirty=true;setSync('err')}
+  finally{saving=false;if(dirty)saveT=setTimeout(flush,4000)}}
+function load(o){const d=DEFAULT();S=Object.assign(d,o||{});S.settings=Object.assign(DEFAULT().settings,S.settings||{});if(!Array.isArray(S.areas))S.areas=DEFAULT_AREAS();
+  if(S.running){S.running=null;ui.migrated=(S.rev||0)>0}
+  if(S.v<8){(S.items||[]).forEach(i=>{if(i.type&&!['telefonemas','mensagens','emails','acao','deslocacao','agendamento'].includes(i.type))i.type='acao'});S.v=8;ui.migrated=(S.rev||0)>0}
+  if(S.v<9){(S.items||[]).forEach(i=>{i.h='actions';i.today=null;i.origDay=null;i.delegated=false});S.v=9;ui.migrated=(S.rev||0)>0}}
+function sortSubs(a){return [...new Set(a)].sort((x,y)=>x.localeCompare(y,'pt',{sensitivity:'base',numeric:true}))}
+function subsOf(id){const a=S.areas.find(x=>x.id===id);return a&&a.subs?a.subs:[]}
+function areaById(id){return S.areas.find(x=>x.id===id)}
+function catsOf(id){const a=areaById(id);return a&&a.cats?a.cats:[]}
+function catOfSub(id,sub){const a=areaById(id);return (a&&a.subCat&&a.subCat[sub])||''}
+function itemCat(i){return (i.sub&&catOfSub(i.area,i.sub))||i.cat||''}
+function catOpts(areaId,sel,none){return `<option value="">${none}</option>`+catsOf(areaId).map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('')}
+function subOpts(areaId,sel,none,cat){return `<option value="">${none}</option>`+subsOf(areaId).filter(x=>!cat||catOfSub(areaId,x)===cat).map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('')}
+try{const l=localStorage.getItem('r90');if(l)load(JSON.parse(l))}catch(e){}
+
+async function connect(){setSync('local');return;
+  if(!window.claude||!window.claude.use){setSync('local');return}
+  let d=null,u=null;try{[d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')])}catch(e){}
+  if(!d||!u){setSync('local');return}
+  let id=null;try{id=await u.id()}catch(e){}
+  if(!id){setSync('local');return}
+  docRef=d.doc('data/users/'+id+'/rule90');
+  const t=setTimeout(()=>setSync('local'),10000);
+  docRef.onSnapshot(snap=>{clearTimeout(t);
+    if(snap.metadata&&snap.metadata.hasPendingWrites)return;
+    if(snap.exists){const b=snap.data()||{};
+      if((b.rev||0)>(S.rev||0)){try{load(JSON.parse(b.json));try{localStorage.setItem('r90',b.json)}catch(e){}render()}catch(e){}}
+      else if((b.rev||0)<(S.rev||0)){dirty=true;flush()}
+    }else if((S.rev||0)>0){dirty=true;flush()}
+    if(!dirty&&!saving)setSync('ok');
+  },()=>{clearTimeout(t);setSync('err')});
+}
+
+/* ---------- derived ---------- */
+const activeGoals=()=>S.goals.filter(g=>!g.archived&&!g.doneAt);
+const goalById=id=>S.goals.find(g=>g.id===id);
+const itemById=id=>S.items.find(i=>i.id===id);
+const stepsOf=gid=>S.items.filter(i=>i.goalId===gid&&i.verdict==='cume').sort((a,b)=>(a.order||0)-(b.order||0)||a.created-b.created);
+const nextStep=gid=>stepsOf(gid).find(i=>!i.done);
+const inbox=()=>S.items.filter(i=>!i.verdict&&!i.done);
+const todayItems=()=>S.items.filter(i=>i.today===T()&&i.verdict!=='eliminar').sort((a,b)=>(a.done-b.done)||a.created-b.created);
+function dayStats(k){const f=S.sessions.filter(s=>s.date===k).reduce((a,s)=>a+(s.mins||0),0);const d=S.distractions.filter(x=>x.date===k).reduce((a,x)=>a+(x.mins||0),0);return{f,d,ratio:(f+d)?f/(f+d):null}}
+function fmtMin(m){m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?z(m%60):'')}
+
+/* ---------- actions ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600)}
+function capture(text,extra){text=(text||'').trim();if(!text)return null;const it=Object.assign({id:uid(),t:text,created:Date.now(),verdict:null,goalId:null,who:'',today:null,done:false,q:{}},extra||{});S.items.push(it);return it}
+function addGoal(title){if(activeGoals().length>=3){toast('Três é o limite. Conclui ou arquiva um primeiro.');return false}
+  S.goals.push({id:uid(),title:title.trim(),why:'',metric:'',created:Date.now()});return true}
+function setDone(it,v){it.done=v;it.doneAt=v?Date.now():null;if(v&&it.milestone)toast('Marco atingido. Celebra antes de seguir.');else if(v)toast('Feito. Próximo passo.');
+  if(v&&it.goalId){const g=goalById(it.goalId);if(g&&!nextStep(g.id)&&stepsOf(g.id).length)toast('Todos os passos de "'+g.title+'" feitos. Chegaste ao cume?')}}
+function suggestion(q){if(q.a==null&&q.m==null&&q.r==null)return null;
+  if(q.a===true&&q.m!==false)return'cume';if(q.a===true&&q.m===false)return'delegar';
+  if(q.r===true)return'automatizar';if(q.m===false)return'delegar';if(q.a===false)return'eliminar';return null}
+
+function loadExample(){
+  const now=Date.now();
+  const g1={id:uid(),title:'Exemplo · Fechar a proposta X até sexta',why:'Desbloqueia a decisão do trimestre',metric:'Proposta enviada e reunião marcada',created:now};
+  const g2={id:uid(),title:'Exemplo · Reduzir o tempo em reuniões para metade',why:'Libertar manhãs para trabalho profundo',metric:'Máx. 6h de reuniões por semana',created:now};
+  S.goals.push(g1,g2);
+  [['Rever números finais com a equipa',g1,false],['Escrever o sumário executivo',g1,true],['Enviar proposta',g1,false]].forEach((s,i)=>S.items.push({id:uid(),t:'Exemplo · '+s[0],created:now+i,verdict:'cume',goalId:s[1].id,today:i===1?T():null,done:i===0,order:i,milestone:s[2],q:{}}));
+  [['Auditar a agenda das próximas 2 semanas',g2],['Recusar 3 reuniões recorrentes',g2]].forEach((s,i)=>S.items.push({id:uid(),t:'Exemplo · '+s[0],created:now+10+i,verdict:'cume',goalId:s[1].id,today:null,done:false,order:i,q:{}}));
+  capture('Exemplo · Responder ao pedido de patrocínio do evento');
+  capture('Exemplo · Rever relatório mensal de vendas (repete-se todos os meses)');
+  S.mit[T()]=S.items.find(i=>i.today===T()).id;
+  persist();render();toast('Exemplo carregado. Apaga quando quiseres em Progresso.');
+}
+function clearExamples(){const ids=new Set(S.goals.filter(g=>g.title.startsWith('Exemplo · ')).map(g=>g.id));S.goals=S.goals.filter(g=>!ids.has(g.id));S.items=S.items.filter(i=>!i.t.startsWith('Exemplo · ')&&!ids.has(i.goalId));persist();render();toast('Exemplos removidos.')}
+
+/* ---------- timer ---------- */
+function runElapsed(){const r=S.running;if(!r)return 0;const end=r.pausedAt||Date.now();return Math.max(0,(end-r.start-(r.pausedTotal||0))/1000)}
+let wake=null;
+async function lockWake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function startFocus(itemId,mins){if(S.running){toast('Já tens um bloco a decorrer.');return}
+  S.running={start:Date.now(),planned:mins,itemId:itemId||'',pausedAt:null,pausedTotal:0,interruptions:0};persist();lockWake();location.hash='foco';render()}
+function finishFocus(markDone){const r=S.running;if(!r)return;const mins=Math.round(runElapsed()/60);
+  if(mins>=1){const it=itemById(r.itemId);S.sessions.push({id:uid(),date:dkey(new Date(r.start)),start:r.start,mins,itemId:r.itemId,goalId:it?it.goalId:null,interruptions:r.interruptions||0,note:($('#fnote')||{}).value||''})}
+  if(markDone){const it=itemById(r.itemId);if(it)setDone(it,true)}
+  S.running=null;try{wake&&wake.release()}catch(e){}wake=null;persist();render();if(mins>=1&&!markDone)toast(fmtMin(mins)+' de foco registados.')}
+
+/* ---------- views ---------- */
+const MFACTS=[
+['Enigma','Mallory e Irvine, 1924','A 8 de junho de 1924, Noel Odell viu-os pela última vez a subir para o cume do Everest. O corpo de Mallory só foi encontrado em 1999. Se chegaram ao topo, 29 anos antes de Hillary, continua sem resposta.'],
+['Descoberta','A bota de Irvine','Em 2024, uma equipa da National Geographic encontrou no glaciar Rongbuk Central uma bota com uma meia marcada "A.C. IRVINE". Foi a primeira prova física de Andrew Irvine em 100 anos.'],
+['Grande feito','Everest, 29 de maio de 1953','Edmund Hillary e Tenzing Norgay fizeram a primeira ascensão confirmada ao Everest, pela vertente sul, na expedição britânica de John Hunt.'],
+['Grande feito','Everest sem oxigénio','Em 1978, Reinhold Messner e Peter Habeler chegaram ao cume do Everest sem oxigénio engarrafado, algo que muitos médicos consideravam impossível. Em 1980, Messner repetiu-o sozinho.'],
+['Recorde','Os 14 oito mil','Reinhold Messner foi o primeiro a subir as 14 montanhas acima de 8.000 m, entre 1970 e 1986, todas sem oxigénio suplementar.'],
+['Geografia','8.849 metros','A altitude oficial do Everest foi medida em conjunto pela China e pelo Nepal e anunciada em 2020: 8.848,86 m.'],
+['Descoberta','Um fundo de mar no topo do mundo','O cume do Everest é calcário marinho do Ordovícico, com fósseis de trilobites e crinoides. Há 450 milhões de anos estava no fundo de um oceano.'],
+['Grande feito','K2, 1954','Lino Lacedelli e Achille Compagnoni, da expedição italiana de Ardito Desio, fizeram a primeira ascensão do K2 (8.611 m), a 31 de julho de 1954.'],
+['Grande feito','K2 no inverno','A 16 de janeiro de 2021, dez nepaleses chegaram juntos ao cume do K2. Foi a primeira ascensão invernal da montanha e o último oito mil por conquistar no inverno.'],
+['Grande feito','O primeiro oito mil','A 3 de junho de 1950, Maurice Herzog e Louis Lachenal chegaram ao cume do Annapurna (8.091 m), três anos antes do Everest. Herzog perdeu quase todos os dedos na descida.'],
+['Grande feito','Hermann Buhl no Nanga Parbat','Em 1953, Buhl fez sozinho e sem oxigénio o ataque final ao Nanga Parbat (8.126 m), e sobreviveu a um bivaque de pé acima dos 8.000 m.'],
+['Recorde','Project Possible','Em 2019, Nirmal Purja subiu os 14 oito mil em 6 meses e 6 dias. Em 2023, Kristin Harila e Tenjen Sherpa baixaram a marca para 92 dias.'],
+['Grande feito','Ama Dablam, 1961','A primeira ascensão do Ama Dablam (6.812 m) foi feita a 13 de março de 1961 por Gill, Bishop, Ward e Romanes, membros da expedição Silver Hut de Hillary.'],
+['Geografia','A mais alta da base ao cume','O Mauna Kea, no Havai, tem 4.207 m acima do mar. Medido desde a base no fundo do oceano, ultrapassa os 10.000 m, mais do que o Everest.'],
+['Geografia','O ponto mais longe do centro da Terra','Por causa do bojo equatorial, o cume do Chimborazo (6.263 m, Equador) é o ponto da superfície terrestre mais afastado do centro do planeta.'],
+['Enigma','A mais alta nunca escalada','O Gangkhar Puensum (7.570 m), no Butão, nunca foi subido. O Butão proíbe escalar montanhas acima dos 6.000 m por respeito às crenças locais.'],
+['Geografia','Aconcágua','Com 6.961 m, na Argentina, o Aconcágua é a montanha mais alta fora da Ásia e o ponto mais alto do hemisfério sul e do ocidental.'],
+['Grande feito','Denali, 1913','Hudson Stuck, Harry Karstens, Robert Tatum e Walter Harper fizeram a primeira ascensão do Denali (6.190 m). Harper, de origem koyukon, foi o primeiro a pisar o cume.'],
+['Grande feito','Face Norte do Eiger','Em julho de 1938, Heckmair, Vörg, Harrer e Kasparek venceram a temida Nordwand do Eiger, a última grande face dos Alpes por escalar.'],
+['Tragédia','Matterhorn, 1865','Edward Whymper fez a primeira ascensão a 14 de julho de 1865. Na descida a corda partiu e quatro dos sete companheiros morreram.'],
+['Grande feito','O nascimento do alpinismo','A 8 de agosto de 1786, Jacques Balmat e Michel-Gabriel Paccard chegaram ao cume do Monte Branco (4.806 m). A data é tida como o início do alpinismo.'],
+['Geografia','Kilimanjaro','Com 5.895 m, é a montanha isolada mais alta do mundo. Hans Meyer e Ludwig Purtscheller fizeram a primeira ascensão em 1889.'],
+['Descoberta','Ötzi, o homem do gelo','Em 1991, dois caminhantes encontraram nos Alpes de Ötztal uma múmia com cerca de 5.300 anos, com roupa, machado de cobre e uma ponta de seta no ombro.'],
+['Portugal','Montanha do Pico','Com 2.351 m, o vulcão do Pico, nos Açores, é o ponto mais alto de Portugal e a terceira maior montanha do Atlântico.'],
+['Portugal','Torre, Serra da Estrela','Com 1.993 m, a Torre é o ponto mais alto de Portugal continental. A torre de pedra no topo foi construída para "chegar" aos 2.000 m.'],
+['Curiosidade','Olympus Mons','O maior vulcão conhecido do sistema solar fica em Marte e tem cerca de 22 km de altura, quase três vezes o Everest.'],
+['Curiosidade','Kangchenjunga, 1955','Joe Brown e George Band pararam alguns metros abaixo do cume da terceira montanha mais alta (8.586 m), por respeito às crenças do Sikkim. A tradição mantém-se.'],
+['Grande feito','Junko Tabei','A 16 de maio de 1975, a japonesa Junko Tabei foi a primeira mulher no cume do Everest, 12 dias depois de sobreviver a uma avalanche no acampamento.'],
+['Grande feito','Wanda Rutkiewicz','Em 1986, a polaca Wanda Rutkiewicz foi a primeira mulher a chegar ao cume do K2, sem oxigénio.'],
+['Grande feito','A travessia de 1963','Tom Hornbein e Willi Unsoeld subiram o Everest pela inédita aresta oeste e desceram pela via normal. Foi a primeira travessia da montanha.'],
+['Recorde','Kami Rita Sherpa','Kami Rita Sherpa já chegou ao cume do Everest mais de 30 vezes, mais do que qualquer outra pessoa.'],
+['Curiosidade','O último oito mil','O Shishapangma (8.027 m), no Tibete, foi o último dos 14 oito mil a ser escalado, por uma expedição chinesa, em 1964.'],
+['Enigma','Monte Kailash','Sagrado para hindus, budistas, jainistas e bönpos, o Kailash (6.638 m) nunca foi escalado. Os peregrinos fazem-lhe a volta de 52 km a pé.'],
+['Recorde','Kurt Diemberger','É o único alpinista com duas primeiras ascensões de oito mil: o Broad Peak, em 1957, com Hermann Buhl, e o Dhaulagiri, em 1960.'],
+['Grande feito','K2 de esqui','A 22 de julho de 2018, o polaco Andrzej Bargiel fez a primeira descida integral do K2 em esqui, do cume ao campo base.'],
+['Grande feito','El Capitan sem corda','A 3 de junho de 2017, Alex Honnold escalou os 900 m da Freerider, em El Capitan, em free solo, sem corda nem proteção, em 3 h 56 min.'],
+['Recorde','As Sete Cumes','Em 1985, Dick Bass foi o primeiro a subir o ponto mais alto de cada continente, a lista que ficou conhecida como Seven Summits.'],
+['Tragédia','Huascarán, 1970','O sismo de Áncash, no Peru, soltou uma avalanche do Huascarán que soterrou a cidade de Yungay em minutos.'],
+['Descoberta','Peak XV','Em 1852, o matemático Radhanath Sikdar, do Great Trigonometrical Survey, calculou que o "Peak XV" era a montanha mais alta do mundo. Mais tarde chamou-se Everest.'],
+['Curiosidade','A zona da morte','Acima dos 8.000 m há cerca de um terço do oxigénio do nível do mar. O corpo deteriora-se mesmo em repouso e cada hora conta.'],
+['Geografia','Vinson, Antártida','O Maciço Vinson (4.892 m) é o ponto mais alto da Antártida. A primeira ascensão foi feita por uma expedição americana em dezembro de 1966.'],
+['Geografia','Glaciares tropicais','A Pirâmide Carstensz (4.884 m), na Nova Guiné, tem dos últimos glaciares equatoriais do mundo, e estão a desaparecer depressa.'],
+['Enigma','Maurice Wilson, 1934','O excêntrico britânico tentou subir o Everest sozinho, sem experiência de montanha. O corpo e o diário foram encontrados em 1935 a cerca de 6.400 m.'],
+['Grande feito','Broad Peak, 1957','Hermann Buhl, Kurt Diemberger, Marcus Schmuck e Fritz Wintersteller fizeram a primeira ascensão em estilo alpino de um oito mil, sem carregadores de altitude nem oxigénio.']
+];
+function mfact(){const d=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);return MFACTS[d%MFACTS.length]}
+function mountain(ratio){
+  const r=ratio==null?0:ratio;const H=120,base=140;const y=base-r*H;const y90=base-.9*H;
+  const peak='M0 140 L46 78 L64 92 L104 20 L134 66 L150 54 L200 140 Z';
+  return `<svg viewBox="0 0 200 144" role="img" aria-label="Rácio de foco de hoje">
+   <defs><clipPath id="mclip"><path d="${peak}"/></clipPath></defs>
+   <path d="${peak}" fill="var(--granite-soft)" stroke="var(--granite)" stroke-width="1.2"/>
+   <rect x="0" y="${y.toFixed(1)}" width="200" height="${(base-y+4).toFixed(1)}" fill="var(--accent)" clip-path="url(#mclip)" opacity=".9"/>
+   <line x1="70" x2="140" y1="${y90}" y2="${y90}" stroke="var(--ink)" stroke-dasharray="3 3" stroke-width="1"/>
+   <text x="142" y="${y90+3}" font-family="JetBrains Mono,monospace" font-size="9" fill="var(--ink)">90%</text>
+   <line x1="104" x2="104" y1="20" y2="4" stroke="var(--ink)" stroke-width="1.4"/>
+   <path d="M104 4 L118 8 L104 12 Z" fill="var(--ink)"/>
+  </svg>`}
+function renderHeader(){
+  const d=new Date();$('#dateTxt').textContent=d.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const h=d.getHours();$('#greet').textContent=h<12?'Bom dia. O que importa hoje?':h<19?'Mantém o foco no cume.':'Fecha o dia. Prepara amanhã.';
+  const st=dayStats(T());const pct=st.ratio==null?'—':Math.round(st.ratio*100)+'%';
+  {const f=mfact();$('#alti').innerHTML=`${mountain(st.ratio)}<div class="mfact"><div class="eyebrow">Montanha do dia · ${esc(f[0])}</div><div class="mt">${esc(f[1])}</div><div class="mx">${esc(f[2])}</div></div>`}
+  const n=inbox().length;
+  const late=actionsAll().filter(isLate).length;
+  const AA=actionsAll();const tabs=[['acoes','FEED',late],...HZ.filter(x=>x[0]!=='todas').map(x=>[x[0],x[1],0,AA.filter(i=>!i.done&&matchH(i,x[0])).length])];
+  $('#tabs').innerHTML=tabs.map(t=>`<a href="#${t[0]}" class="${ui.tab===t[0]?'on':''}">${t[1]}${t[2]?`<span class="badge">${t[2]}</span>`:''}${t[3]?`<span class="mono" style="opacity:.6;letter-spacing:0">${t[3]}</span>`:''}</a>`).join('');
+  {const AA2=actionsAll();const hz=ui.tab==='acoes'?'todas':ui.tab;const n=id=>AA2.filter(i=>i.area===id&&!i.done&&(hz==='delegar'||!i.delegated)&&matchH(i,hz)).length;
+   const ds=[...S.areas];if(AA2.some(i=>i.area==='_none'))ds.push({id:'_none',name:'Sem divisão'});if(ui.divF&&!ds.some(d=>d.id===ui.divF))ui.divF='';
+   $('#divtabs').innerHTML=`<button class="${!ui.divF?'on':''}" data-act="divF" data-id="">Todas</button>`+ds.map(d=>{const c=n(d.id);return `<button class="${ui.divF===d.id?'on':''}" data-act="divF" data-id="${d.id}">${esc(d.name)}${c?`<span class="mono">${c}</span>`:''}</button>`}).join('')+`<button class="${ui.manage?'on':''}" data-act="manage" aria-pressed="${!!ui.manage}">⚙ Gerir divisões</button>`}
+}
+function goalsBlock(){
+  const gs=activeGoals();
+  const rows=gs.map((g,i)=>{const st=stepsOf(g.id);const dn=st.filter(s=>s.done).length;const nx=nextStep(g.id);
+    return `<div class="goal"><div class="n">${i+1}</div><div style="min-width:0"><div class="t">${esc(g.title)}</div>
+    <div class="next">${nx?`Próximo passo: <b>${esc(nx.t)}</b>`:st.length?'Todos os passos feitos.':'Sem próximo passo definido.'}</div>
+    <div class="bar"><i style="width:${st.length?Math.round(dn/st.length*100):0}%"></i></div></div>
+    <div class="acts">${nx?`<button class="btn sm pri" data-act="focusItem" data-id="${nx.id}">Focar</button>`:`<button class="btn sm" data-act="goProg">Definir passo</button>`}</div></div>`}).join('');
+  return `<section class="summit"><div class="summit-head"><div><div class="eyebrow">Camada de foco · Os 90%</div><h2>O cume: ${gs.length}/3 objetivos</h2></div>
+   ${gs.length<3?`<button class="btn sm" data-act="goProg">Adicionar objetivo</button>`:''}</div>
+   ${gs.length?rows:`<div class="goal" style="grid-template-columns:1fr"><div><div class="t">Define até três objetivos. Só três.</div><div class="next">Tudo o que fizeres deve fazer avançar um deles. O resto é a encosta de pedras.</div>
+   <div class="chips" style="margin-top:12px"><button class="btn sm pri" data-act="goProg">Definir o primeiro objetivo</button><button class="btn sm" data-act="example">Ver com exemplo</button></div></div></div>`}
+  </section>`}
+function viewHoje(){
+  const mitId=S.mit[T()];const mit=mitId&&itemById(mitId);const items=todayItems();const open=items.filter(i=>!i.done);
+  const cand=S.items.filter(i=>!i.done&&(i.verdict==='cume'||i.verdict==='acao'));
+  const tip=TIPS[new Date().getDate()%TIPS.length];
+  return `<div class="grid"><div class="col">
+   ${goalsBlock()}
+   <section class="mit ${mit?'':'empty'}"><div class="eyebrow">Primeiro, o mais importante</div>
+    ${mit?`<div class="what" style="${mit.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(mit.t)}</div>
+     <div class="chips">${mit.done?'<span class="tag ok">Feito hoje</span>':`<button class="btn pri" data-act="focusItem" data-id="${mit.id}">Iniciar bloco de ${S.settings.mins} min</button><button class="btn" data-act="toggle" data-id="${mit.id}">Marcar como feito</button>`}<button class="btn ghost sm" data-act="clearMit">Trocar</button></div>`
+     :`<div class="what">Qual é a única coisa que, feita hoje, torna o resto mais fácil?</div>
+     ${cand.length?`<div class="inrow"><select id="mitSel" aria-label="Escolher a tarefa mais importante">${cand.map(c=>`<option value="${c.id}">${esc(c.t)}</option>`).join('')}</select><button class="btn pri" data-act="setMit">Escolher</button></div>`:`<div class="muted" style="font-size:13.5px">Define passos nos teus objetivos para os poderes escolher aqui.</div>`}`}
+   </section>
+   <section class="panel"><div class="panel-h"><div><div class="eyebrow">Camada de progresso</div><h2>Hoje</h2></div><span class="muted mono" style="font-size:12.5px">${items.filter(i=>i.done).length}/${items.length} feitos</span></div>
+    ${open.length>5?`<div class="alert">${open.length} coisas em aberto para hoje. Demasiado. Corta ou passa para amanhã.</div>`:''}
+    <div class="list">${items.length?items.map(rowItem).join(''):`<div class="empty-s">Nada marcado para hoje. Traz passos dos objetivos (botão "Hoje" em Progresso) ou tria a caixa de entrada.</div>`}</div>
+    <div class="inrow"><input type="text" id="todayAdd" placeholder="Adicionar tarefa para hoje (vai ao Filtro primeiro)…"><button class="btn" data-act="todayAdd">Adicionar</button></div>
+   </section>
+  </div><div class="col">
+   ${captureBlock()}
+   ${divSummary()}
+   ${distractBlock()}
+   <section class="panel sunk"><div class="tip"><b>${esc(tip[0])}</b>${esc(tip[1])}</div>
+    ${S.weekCut?`<div class="tip"><b>Distração a eliminar esta semana</b>${esc(S.weekCut)}</div>`:''}</section>
+  </div></div>`}
+function rowItem(i){const g=i.goalId&&goalById(i.goalId);const isMit=S.mit[T()]===i.id;
+  return `<div class="row ${i.done?'done':''}"><button class="chk ${i.done?'on':''}" data-act="toggle" data-id="${i.id}" aria-label="${i.done?'Desmarcar':'Marcar como feito'}"></button>
+  <div class="tx">${isMit?'<span class="tag">Prioridade</span>':''}${i.milestone?'<span class="tag warn">Marco</span>':''}${esc(i.t)}${g?`<div class="meta">↳ ${esc(g.title)}</div>`:i.area?`<div class="meta">${esc(areaName(i.area))}${isLate(i)?' · atrasada':''}</div>`:i.verdict?'':'<div class="meta">Por triar</div>'}</div>
+  <div class="acts">${i.done?'':`<button class="btn ghost sm" data-act="focusItem" data-id="${i.id}">Focar</button>`}<button class="btn ghost sm" data-act="untoday" data-id="${i.id}" aria-label="Tirar de hoje">✕</button></div></div>`}
+function captureBlock(){return `<section class="panel"><div><div class="eyebrow">Captura e segue</div><h3 style="margin-top:4px">Caixa de entrada</h3></div>
+  <div class="inrow"><input type="text" id="cap" placeholder="Ideia, pedido, tarefa… triagem depois"><button class="btn pri" data-act="cap">Guardar</button></div>
+  <div class="muted" style="font-size:12.5px">${inbox().length?`${inbox().length} por triar · <a href="#filtro">abrir o Filtro 90/10</a>`:'Caixa vazia. Bom sinal.'}</div></section>`}
+function distractBlock(){const td=S.distractions.filter(d=>d.date===T());const cnt={};td.forEach(d=>cnt[d.type]=(cnt[d.type]||0)+1);
+  return `<section class="panel"><div><div class="eyebrow">Camada de distração · Os 10%</div><h3 style="margin-top:4px">Fui interrompido por…</h3></div>
+  <div class="chips">${[5,10,20,30,60].map(m=>`<button class="chip ${S.settings.dmins===m?'on':''}" data-act="dmins" data-m="${m}">${m} min</button>`).join('')}</div>
+  <div class="dgrid">${DTYPES.map(t=>`<button class="dbtn" data-act="dist" data-t="${t[0]}">${t[1]}<span>${cnt[t[0]]||0}</span></button>`).join('')}</div>
+  <div class="muted" style="font-size:12.5px">Regista sem culpa. O padrão mostra o que eliminar, limitar ou automatizar.</div></section>`}
+
+/* ---------- Ações ---------- */
+const HZ=[['todas','Todas'],['10m','10M'],['urgente','Urgente'],['actions','Actions'],['delegar','Delegar'],['executadas','Executadas']];
+const HOPTS=[['','Execução…'],['10m','10M'],['urgente','Urgente'],['actions','Actions'],['delegar','Delegar']];
+const HLBL={};
+const BUCKETS=['10m','urgente','actions'];
+function bucketOf(i){return i.delegated?'delegar':BUCKETS.includes(i.h)?i.h:'actions'}
+function hzOf(i){return bucketOf(i)}
+function hzFields(v){return {today:null,h:BUCKETS.includes(v)?v:'actions'}}
+function inRange(d,a,b){if(!d)return false;const x=new Date();x.setDate(x.getDate()+a);const y=new Date();y.setDate(y.getDate()+b);return d>=dkey(x)&&d<=dkey(y)}
+function inMonth(d){return !!d&&d.slice(0,7)===T().slice(0,7)}
+function isLate(i){return !!(i.due&&!i.done&&i.due<T())}
+function actionsAll(){return S.items.filter(i=>i.area&&i.verdict!=='eliminar')}
+function in7(d){if(!d)return false;const x=new Date();x.setDate(x.getDate()+7);return d<=dkey(x)}
+function matchH(i,h){
+  if(h==='executadas')return !!i.done;
+  if(i.done&&!(i.doneAt>Date.now()-864e5))return false;
+  if(h==='todas')return true;
+  return bucketOf(i)===h}
+function fmtD(d){try{return new Date(d+'T12:00').toLocaleDateString('pt-PT',{day:'numeric',month:'short'})}catch(e){return d}}
+function sortA(a,b){if(a.done!==b.done)return a.done?1:-1;const la=isLate(a),lb=isLate(b);if(la!==lb)return la?-1:1;
+  const ta=a.today===T(),tb=b.today===T();if(ta!==tb)return ta?-1:1;if((a.due||'z')!==(b.due||'z'))return (a.due||'z')<(b.due||'z')?-1:1;return a.created-b.created}
+function areaName(id){const a=S.areas.find(x=>x.id===id);return a?a.name:'Sem divisão'}
+const TYPES=[['telefonemas','Telefonema','☎'],['mensagens','Mensagem','✉'],['emails','E-mail','@'],['acao','Ação','✓'],['deslocacao','Deslocação','→'],['agendamento','Agendamento','◷']];
+const TYPE_IDS=TYPES.map(t=>t[0]);
+function guessType(t){t=t||'';
+  if(/\b(ligar|telefon|chamada|call)/i.test(t))return 'telefonemas';
+  if(/(e-?mail|\bmail\b)/i.test(t))return 'emails';
+  if(/\b(mensage|whatsapp|sms|slack|teams|signal)/i.test(t))return 'mensagens';
+  if(/\b(agendar|marcar|reuni[aã]o|consulta|agenda)/i.test(t))return 'agendamento';
+  if(/\b(ir a|ir ao|ir à|deslocar|desloca[cç][aã]o|viagem|visitar|visita a|passar n[ao])/i.test(t))return 'deslocacao';
+  return 'acao'}
+function typeOf(i){return TYPE_IDS.includes(i.type)?i.type:guessType(i.t)}
+function typeOpts(sel,auto){return (auto?'<option value="">Tipo…</option>':'')+TYPES.map(t=>`<option value="${t[0]}" ${sel===t[0]?'selected':''}>${t[1]}</option>`).join('')}
+function grouped(its,ctx){
+  return `<div class="groups">${TYPES.map(t=>{const g=its.filter(i=>typeOf(i)===t[0]);if(!g.length)return '';
+   return `<div class="tgrp"><div class="tgrp-h"><span><span class="ico" aria-hidden="true">${t[2]}</span>${t[1]}</span><span class="mono">${g.filter(i=>!i.done).length}</span></div>${g.map(i=>actRow(i,ctx)).join('')}</div>`}).join('')}</div>`}
+function divSummary(){const all=actionsAll().filter(i=>!i.done);if(!S.areas.length)return '';
+  return `<section class="panel"><div class="panel-h"><div><div class="eyebrow">Ações por divisão</div><h3 style="margin-top:4px">${all.length} em aberto</h3></div><a class="btn sm" href="#acoes">Abrir</a></div>
+  <div>${S.areas.map(a=>{const its=all.filter(i=>i.area===a.id);const l=its.filter(isLate).length;
+   return `<a class="dsum" href="#acoes"><span>${esc(a.name)}</span><span class="mono">${l?`<span class="tag bad">${l} atrasada${l>1?'s':''}</span>`:''}${its.length}</span></a>`}).join('')}</div></section>`}
+function actRow(i,ctx){ctx=ctx||'';const late=isLate(i);const g=i.goalId&&goalById(i.goalId);
+  const meta=[i.done&&i.doneAt&&ui.tab==='executadas'?'executada a '+new Date(i.doneAt).toLocaleDateString('pt-PT',{day:'numeric',month:'short'}):'',ctx?areaName(i.area)+(itemCat(i)?' › '+itemCat(i):'')+(i.sub?' › '+i.sub:''):'',i.due?'até '+fmtD(i.due):'',HLBL[i.h]&&!i.delegated?HLBL[i.h]:i.delegated?'→ '+(i.who||'alguém'):i.h==='espera'?'à espera de '+(i.who||'alguém'):'',g?'↳ '+g.title:''].filter(Boolean);
+  return `<div class="row ${i.done?'done':''}"><button class="chk ${i.done?'on':''}" data-act="toggle" data-id="${i.id}" aria-label="${i.done?'Desmarcar':'Marcar como feita'}"></button>
+  <div class="tx editable" data-act="aEdit" data-id="${i.id}" data-ctx="${ctx}" role="button" tabindex="0" title="Editar ação">${S.mit[T()]===i.id?'<span class="tag">Prioridade</span>':''}${i.delegated&&!i.done?'<span class="tag warn">Delegado</span>':''}${!ctx&&!i.done&&bucketOf(i)==='urgente'?'<span class="tag bad">Urgente</span>':''}${!ctx&&!i.done&&bucketOf(i)==='10m'?'<span class="tag">10M</span>':''}${i.notes&&i.notes.trim()?'<span class="tag g" title="Tem notas">Nota</span>':''}${i.origDay&&!i.done&&i.today===T()?`<span class="tag warn" title="Inicialmente para ${fmtD(i.origDay)}">Desde ${fmtD(i.origDay)}</span>`:''}${late?'<span class="tag bad">Atrasada</span>':''}${esc(i.t)}${meta.length?`<div class="meta">${meta.map(esc).join(' · ')}</div>`:''}</div>
+  </div>
+  ${ui.dlgId===i.id&&(ui.dlgCtx||'')===ctx?`<div class="editor"><div class="field full"><label for="dlg-w">Delegar a quem?</label><div class="inrow"><input type="text" id="dlg-w" value="${esc(i.who||'')}" placeholder="Nome da pessoa"><button class="btn sm pri" data-act="dlgSave" data-id="${i.id}">Delegar</button></div></div>
+   <div class="full chips">${i.delegated?`<button class="btn sm ghost" data-act="dlgClear" data-id="${i.id}">Retirar delegação</button>`:''}<button class="btn sm ghost" data-act="dlgOpen" data-id="${i.id}" data-ctx="${ctx}">Fechar</button></div></div>`:''}
+  ${ui.editId===i.id&&(ui.editCtx||'')===ctx?`<div class="notes"><label for="ae-n" class="eyebrow">Notas</label><textarea id="ae-n" data-note="${i.id}" rows="4" placeholder="Escreve aqui as notas desta tarefa…">${esc(i.notes||'')}</textarea>
+   <div class="chips"><button class="btn sm ${ui.altId===i.id?'pri':''}" data-act="aAlt" data-id="${i.id}">Alterar</button><button class="btn sm pri" data-act="noteSave" data-id="${i.id}">Guardar</button><button class="btn sm ghost" style="color:var(--bad)" data-act="aDelAsk" data-id="${i.id}">Eliminar</button></div>
+   ${ui.delAsk===i.id?`<div class="confirm">Eliminar esta tarefa? Não dá para desfazer.<button class="btn sm" data-act="del" data-id="${i.id}">Eliminar</button><button class="btn sm ghost" data-act="aDelNo">Cancelar</button></div>`:''}
+   ${ui.altId===i.id?actEditor(i,ctx):''}</div>`:''}`}
+function TM(){const d=new Date();d.setDate(d.getDate()+1);return dkey(d)}
+function actEditor(i,ctx){const gs=activeGoals();
+  return `<div class="editor">
+   <div class="field full"><label for="ae-t">Tarefa</label><input type="text" id="ae-t" value="${esc(i.t)}"></div>
+   <div class="field"><label for="ae-a">Assunto</label><select id="ae-a">${S.areas.map(a=>`<option value="${a.id}" ${a.id===i.area?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+   <div class="field"><label for="ae-c">Categoria</label><select id="ae-c">${catOpts(i.area,itemCat(i),'Sem categoria')}</select></div>
+   <div class="field"><label for="ae-s">Subcategoria</label><select id="ae-s">${subOpts(i.area,i.sub,'Sem subcategoria',itemCat(i))}</select></div>
+   <div class="field"><label for="ae-ty">Tipo</label><select id="ae-ty">${typeOpts(typeOf(i),false)}</select></div>
+   <div class="field"><label for="ae-h">Execução</label><select id="ae-h">${HOPTS.map(o=>`<option value="${o[0]}" ${hzOf(i)===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
+   <div class="field"><label for="ae-d">Prazo</label><input type="date" id="ae-d" value="${esc(i.due||'')}"></div>
+   <div class="field"><label for="ae-w">Delegado a</label><input type="text" id="ae-w" value="${esc(i.who||'')}" placeholder="Nome"></div>
+   <div class="full chips"><button class="btn sm pri" data-act="aSave" data-id="${i.id}">Guardar</button><button class="btn sm" data-act="aAlt" data-id="${i.id}">Cancelar</button></div>
+  </div>`}
+function weekDiv(all){
+  const its=all.filter(i=>!i.done&&!i.delegated&&i.today!==T()&&i.today!==TM()&&(i.h==='semana'||in7(i.due))).sort(sortA);
+  return `<section class="panel dv daily tom wk"><div class="panel-h"><div style="min-width:0"><h3>Esta Semana</h3></div>
+   <span class="mono" style="font-size:13px">${its.length} ${its.length===1?'ação':'ações'}</span></div>
+   <div>${its.length?grouped(its,'wk'):`<div class="empty-s">Nada para esta semana. Escolhe "Esta semana" no horizonte do FEED, ou dá um prazo nos próximos 7 dias.</div>`}</div>
+  </section>`}
+function bucketDiv(all,key,title,cls){
+  const its=all.filter(i=>matchH(i,key)).sort(sortA);const o=its.filter(i=>!i.done).length;const dn=its.length-o;
+  return `<section class="panel dv daily ${cls}"><div class="panel-h"><div style="min-width:0"><h3>${title}</h3></div>
+   <span class="mono" style="font-size:13px">${o} em aberto${dn?` · ${dn} feita${dn>1?'s':''}`:''}</span></div>
+   <div>${its.length?grouped(its,'b'):`<div class="empty-s">Nada em ${title}. Escolhe "${title}" na Execução ao criar uma tarefa.</div>`}</div>
+  </section>`}
+function tomorrowDiv(all){
+  const its=all.filter(i=>i.today===TM()&&!i.done).sort(sortA);
+  return `<section class="panel dv daily tom"><div class="panel-h"><div style="min-width:0"><h3>Amanhã</h3></div>
+   <span class="mono" style="font-size:13px">${its.length} ${its.length===1?'ação':'ações'}</span></div>
+   ${its.length>5?`<div class="alert">${its.length} ações para amanhã. Regra dos 90: escolhe as que fazem mesmo avançar.</div>`:''}
+   <div>${its.length?grouped(its,'tom'):`<div class="empty-s">Nada para amanhã. Escolhe "Amanhã" no horizonte ao criar a ação, ou toca no texto de uma ação para a mudar.</div>`}</div>
+  </section>`}
+function dailyDiv(all){
+  const its=all.filter(i=>i.today===T()&&(!i.done||i.doneAt>Date.now()-864e5)).sort(sortA);
+  const dn=its.filter(i=>i.done).length;const lateNot=all.filter(i=>isLate(i)&&i.today!==T()).length;
+  return `<section class="panel dv daily"><div class="panel-h"><div style="min-width:0"><h3>Hoje</h3></div>
+   <span class="mono" style="font-size:13px">${dn}/${its.length} feitas</span></div>
+   ${its.length?`<div class="bar" style="margin:0"><i style="width:${Math.round(dn/its.length*100)}%"></i></div>`:''}
+   ${its.filter(i=>!i.done).length>5?`<div class="alert">${its.filter(i=>!i.done).length} ações para hoje. Regra dos 90: escolhe as que fazem mesmo avançar e passa o resto.</div>`:''}
+   <div>${its.length?grouped(its,'daily'):`<div class="empty-s">Nada para hoje. Escolhe "Hoje" no horizonte ao criar a ação, ou toca no texto de uma ação para a mudar.</div>`}</div>
+   ${lateNot?`<div class="muted" style="font-size:12.5px">${lateNot} ${lateNot>1?'ações':'ação'} atrasada${lateNot>1?'s':''} noutras divisões ainda não ${lateNot>1?'estão':'está'} aqui.</div>`:''}
+  </section>`}
+function delegDiv(all){
+  const its=all.filter(i=>i.delegated&&(!i.done||i.doneAt>Date.now()-864e5)).sort(sortA);const o=its.filter(i=>!i.done);
+  const ppl=[...new Set(o.map(i=>i.who||'alguém'))];
+  return `<section class="panel dv daily deleg"><div class="panel-h"><div style="min-width:0"><h3>Tarefas Delegadas</h3></div>
+   <span class="mono" style="font-size:13px">${o.length} em aberto${ppl.length?' · '+ppl.length+(ppl.length>1?' pessoas':' pessoa'):''}</span></div>
+   ${ppl.length?`<div class="chips">${ppl.map(p=>`<span class="tag warn">${esc(p)} · ${o.filter(i=>(i.who||'alguém')===p).length}</span>`).join('')}</div>`:''}
+   <div>${its.length?grouped(its,'deleg'):'<div class="empty-s">Nada delegado. Escolhe "Delegar" no horizonte ao criar a ação, ou toca no texto de uma ação para a delegar.</div>'}</div>
+  </section>`}
+function qaArea(){const d=ui.divF&&ui.divF!=='_none'?ui.divF:'';return (S.areas.find(a=>a.id===d)||{}).id||''}
+function viewAcoes(){
+  const all=actionsAll();const open=all.filter(i=>!i.done);const h=ui.af;
+  const cnt=k=>all.filter(i=>matchH(i,k)&&(k==='feitas'||!i.done)).length;
+  const list=all.filter(i=>matchH(i,h)).sort(sortA);
+  const divs=[...S.areas];if(all.some(i=>i.area==='_none'))divs.push({id:'_none',name:'Sem divisão'});
+  const dv=(a,idx)=>{const subs=subsOf(a.id);const cats=catsOf(a.id);const cf=(ui.catF||{})[a.id]||'';let sf=(ui.subF||{})[a.id]||'';
+   let its=list.filter(i=>i.area===a.id&&(h==='delegar'||!i.delegated));const allA=its;
+   const vsubs=cf?subs.filter(x=>catOfSub(a.id,x)===cf):subs;if(sf&&!vsubs.includes(sf))sf='';
+   if(cf)its=its.filter(i=>itemCat(i)===cf);if(sf)its=its.filter(i=>(i.sub||'')===sf);
+   const o=open.filter(i=>i.area===a.id&&!i.delegated);const l=o.filter(isLate).length;const sys=a.id==='_none';
+   const subBlock=(arr,sl)=>sl.length?[...sl,''].map(x=>{const g=arr.filter(i=>(i.sub||'')===x||(x===''&&i.sub&&!sl.includes(i.sub)));if(!g.length)return '';
+       return `<div class="sgrp">${x?`<div class="sgrp-h"><span>${esc(x)}</span><span class="mono">${g.filter(i=>!i.done).length} em aberto</span></div>`:'<div style="height:8px"></div>'}${grouped(g,'')}</div>`}).join(''):grouped(arr,'');
+   const body=!its.length?`<div class="empty-s">${sf||cf?'Nada aqui.':h==='todas'?'Sem ações. Adiciona a primeira abaixo.':'Nada nesta vista.'}</div>`
+     :cats.length?[...cats,''].map(c=>{const g=its.filter(i=>c?itemCat(i)===c:!cats.includes(itemCat(i)));if(!g.length)return '';
+       return `<div class="cgrp">${c?`<div class="cgrp-h"><span>${esc(c)}</span><span class="mono">${g.filter(i=>!i.done).length} em aberto</span></div>`:''}${subBlock(g,subs.filter(x=>c?catOfSub(a.id,x)===c:!cats.includes(catOfSub(a.id,x))))}</div>`}).join('')
+     :subBlock(its,subs);
+   return `<section class="panel dv ${sys?'none':''} ${subs.length||cats.length?'wide':''}"><div class="panel-h"><div style="min-width:0;flex:1">
+    ${ui.renameId===a.id?`<div class="inrow"><input type="text" id="rn-${a.id}" data-rename="${a.id}" value="${esc(a.name)}" aria-label="Nome da divisão"><button class="btn sm pri" data-act="aRenameSave" data-id="${a.id}">OK</button></div>`:`<h3 style="overflow-wrap:anywhere">${esc(a.name)}</h3>`}
+    <div class="mono muted" style="font-size:12px;margin-top:3px">${o.length} em aberto${l?` · <span style="color:var(--bad)">${l} atrasada${l>1?'s':''}</span>`:''}</div></div>
+    ${sys?'':`<div class="acts">${idx>0?`<button class="btn ghost sm" data-act="aUp" data-id="${a.id}" aria-label="Subir divisão">↑</button>`:''}${idx<S.areas.length-1?`<button class="btn ghost sm" data-act="aDown" data-id="${a.id}" aria-label="Descer divisão">↓</button>`:''}<button class="btn ghost sm" data-act="subEd" data-id="${a.id}">Categorias</button><button class="btn ghost sm" data-act="aRename" data-id="${a.id}">Renomear</button><button class="btn ghost sm" data-act="aDelDiv" data-id="${a.id}" aria-label="Remover divisão">✕</button></div>`}</div>
+    ${ui.confirmDiv===a.id?`<div class="confirm">Remover "${esc(a.name)}"? As ${all.filter(i=>i.area===a.id).length} ações passam para "Sem divisão".<button class="btn sm" data-act="aDelDivYes" data-id="${a.id}">Remover</button><button class="btn sm ghost" data-act="aDelDivNo">Cancelar</button></div>`:''}
+    ${ui.subEd===a.id?`<div class="subed"><div class="eyebrow">Categorias e subcategorias de ${esc(a.name)}</div>${cats.length?'':'<div class="muted" style="font-size:12.5px">Cria categorias para agrupar as subcategorias (como Casas, Carros e Barcos em Património). Depois escolhe a categoria de cada subcategoria.</div>'}
+      <div class="inrow"><input type="text" id="catn-${a.id}" data-catnfor="${a.id}" placeholder="Nova categoria (ex.: Casas, Carros…)"><button class="btn sm" data-act="catAdd" data-id="${a.id}">Adicionar categoria</button></div>
+      ${cats.length?`<div class="chips">${cats.map(c=>`<span class="chip"><strong>${esc(c)}</strong><b role="button" tabindex="0" data-act="catDel" data-id="${a.id}" data-s="${esc(c)}" aria-label="Remover categoria ${esc(c)}">✕</b></span>`).join('')}</div>`:''}
+      ${(cats.length?[...cats,'']:['']).map(c=>{const sl=subs.filter(x=>cats.length?(c?catOfSub(a.id,x)===c:!cats.includes(catOfSub(a.id,x))):true);if(!sl.length)return '';return `<div>${cats.length?`<div class="muted" style="font-size:12px;margin-bottom:4px">${esc(c||'Sem categoria')}</div>`:''}<div class="chips">${sl.map(x=>`<span class="chip">${esc(x)}${cats.length?`<select class="mini" data-subcat="${a.id}" data-s="${esc(x)}" aria-label="Categoria de ${esc(x)}">${catOpts(a.id,catOfSub(a.id,x),'—')}</select>`:''}<b role="button" tabindex="0" data-act="subDel" data-id="${a.id}" data-s="${esc(x)}" aria-label="Remover ${esc(x)}">✕</b></span>`).join('')}</div></div>`}).join('')||'<span class="muted" style="font-size:13px">Sem subcategorias.</span>'}
+      <div class="inrow"><input type="text" id="subn-${a.id}" data-subfor="${a.id}" placeholder="Nova subcategoria">${cats.length?`<select id="subc-${a.id}" aria-label="Categoria da subcategoria" style="width:auto">${catOpts(a.id,cf,'Sem categoria')}</select>`:''}<button class="btn sm" data-act="subAdd" data-id="${a.id}">Adicionar</button></div>
+      <button class="btn sm ghost" data-act="subEd" data-id="${a.id}" style="align-self:flex-start">Fechar</button>
+    </div>`:''}
+    ${cats.length?`<div class="subchips catchips"><button class="chip ${!cf?'on':''}" data-act="catF" data-id="${a.id}" data-s="">Todos<span class="mono">${allA.filter(i=>!i.done).length}</span></button>${cats.map(c=>{const n=allA.filter(i=>itemCat(i)===c&&!i.done).length;return `<button class="chip ${cf===c?'on':''}" data-act="catF" data-id="${a.id}" data-s="${esc(c)}">${esc(c)}${n?`<span class="mono">${n}</span>`:''}</button>`}).join('')}</div>`:''}
+    ${vsubs.length?`<div class="subchips">${cats.length?'':`<button class="chip ${!sf?'on':''}" data-act="subF" data-id="${a.id}" data-s="">Todos<span class="mono">${allA.filter(i=>!i.done).length}</span></button>`}${vsubs.map(x=>{const c=allA.filter(i=>i.sub===x&&!i.done).length;return `<button class="chip ${sf===x?'on':''}" data-act="subF" data-id="${a.id}" data-s="${esc(x)}">${esc(x)}${c?`<span class="mono">${c}</span>`:''}</button>`}).join('')}</div>`:''}
+    <div>${body}</div>
+    ${sys||h==='executadas'||h==='delegar'?'':`<div class="addrow ${cats.length?'c':subs.length?'s':''}"><input type="text" id="add-${a.id}" data-addto="${a.id}" placeholder="Nova ação${h!=='todas'?' · '+HZ.find(x=>x[0]===h)[1].toLowerCase():''}…" aria-label="Nova ação em ${esc(a.name)}">${cats.length?`<select id="addc-${a.id}" data-catsel="${a.id}" aria-label="Categoria">${catOpts(a.id,cf,'Categoria…')}</select>`:''}${subs.length?`<select id="adds-${a.id}" aria-label="Subcategoria">${subOpts(a.id,sf,'Subcategoria…',cf)}</select>`:''}<select id="addt-${a.id}" aria-label="Tipo">${typeOpts('',true)}</select><button class="btn" data-act="aAdd" data-id="${a.id}">+</button></div>`}
+   </section>`};
+  return `<div class="col">
+   <section class="panel">
+    <div class="qa"><input type="text" id="qa" placeholder="Nova ação: verbo + resultado (ex.: Ligar ao contabilista sobre IVA)">
+     <select id="qa-a" aria-label="Assunto"><option value="" ${qaArea()?'':'selected'}>Assunto…</option>${S.areas.map(a=>`<option value="${a.id}" ${a.id===qaArea()?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+     <select id="qa-c" aria-label="Categoria" ${catsOf(qaArea()).length?'':'hidden'}>${catOpts(qaArea(),'','Categoria…')}</select>
+     <select id="qa-s" aria-label="Subcategoria" ${subsOf(qaArea()).length?'':'hidden'}>${subOpts(qaArea(),'','Subcategoria…')}</select>
+     <select id="qa-t" aria-label="Tipo">${typeOpts('',true)}</select>
+     <select id="qa-h" aria-label="Horizonte">${HOPTS.map(o=>`<option value="${o[0]}" ${o[0]===(ui.tab==='acoes'||ui.tab==='executadas'?'':ui.tab)?'selected':''}>${o[1]}</option>`).join('')}</select>
+     <input type="text" id="qa-w" placeholder="Delegar a quem?" aria-label="Delegar a quem" ${ui.tab==='delegar'?'':'hidden'}>
+     <input type="date" id="qa-d" aria-label="Prazo">
+     <button class="btn pri" data-act="qaAdd">Adicionar</button></div>
+
+   </section>
+   ${ui.manage?`<section class="panel ${ui.ord?'':'sunk'}" style="padding:12px 18px"><div class="panel-h"><h3>Ordem das divisões</h3><button class="btn sm ${ui.ord?'pri':''}" data-act="ordOpen">${ui.ord?'Fechar':'Ordenar divisões'}</button></div>
+    ${ui.ord?`<div class="muted" style="font-size:12.5px">Arrasta para mudar a ordem, ou usa as setas.</div><ol class="ordlist" id="ordlist">${S.areas.map((a,k)=>`<li draggable="true" data-ord="${a.id}"><span class="grip" aria-hidden="true">⋮⋮</span><span class="mono muted">${k+1}</span><span class="nm">${esc(a.name)}</span><span class="acts"><button class="btn ghost sm" data-act="aTop" data-id="${a.id}" ${k?'':'disabled'} aria-label="Pôr em primeiro">⤒</button><button class="btn ghost sm" data-act="aUp" data-id="${a.id}" ${k?'':'disabled'} aria-label="Subir">↑</button><button class="btn ghost sm" data-act="aDown" data-id="${a.id}" ${k<S.areas.length-1?'':'disabled'} aria-label="Descer">↓</button></span></li>`).join('')}</ol>
+     <button class="btn sm ghost" data-act="aSortAZ" style="align-self:flex-start">Ordenar de A a Z</button>`:''}</section>`:''}
+   <div class="divs ${ui.divF?'single':''}">${ui.divF?(()=>{const d=divs.find(a=>a.id===ui.divF);return d?dv(d,S.areas.indexOf(d)):''})():ui.tab==='acoes'?bucketDiv(all,'10m','10M','b10')+bucketDiv(all,'urgente','Urgente','burg')+bucketDiv(all,'actions','Actions','bact'):(()=>{const ds=divs.filter(a=>list.some(i=>i.area===a.id&&(h==='delegar'||!i.delegated)));
+     return ds.length?ds.map(dv).join(''):`<section class="panel sunk" style="grid-column:1/-1"><div class="empty-s">Nada em "${esc((HZ.find(x=>x[0]===h)||['',''])[1])}". Adiciona no FEED acima.</div></section>`})()}
+    ${ui.manage||!S.items.length?`<section class="panel" style="grid-column:1/-1"><div class="panel-h"><h3>Cópia de segurança</h3><span class="muted" style="font-size:12.5px">${S.items.length} tarefas neste aparelho</span></div>
+     <div class="muted" style="font-size:13px">Os dados ficam guardados só neste aparelho. Exporta de vez em quando para não os perderes, e importa para os passares para outro aparelho.</div>
+     <div class="chips"><button class="btn pri" data-act="bkExport">Exportar dados</button><label class="btn" for="bkFile" style="cursor:pointer">Importar dados</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+     ${ui.bkMsg?`<div class="alert">${esc(ui.bkMsg)}</div>`:''}</section>`:''}
+    ${ui.manage?`<section class="panel sunk"><div class="eyebrow">Nova divisão</div><div class="inrow"><input type="text" id="newDiv" placeholder="Ex.: Viagens, Saúde…"><button class="btn" data-act="aNewDiv">Criar</button></div>
+     <div class="muted" style="font-size:12.5px">Cada divisão é uma área da tua vida ou negócio. Renomeia, reordena ou remove à vontade.</div></section>`:''}
+   </div>
+  </div>`}
+
+function viewFiltro(){
+  const ib=inbox();const goals=activeGoals();
+  const dele=S.items.filter(i=>i.verdict==='delegar');const auto=S.items.filter(i=>i.verdict==='automatizar');const later=S.items.filter(i=>i.verdict==='depois'&&!i.done);
+  const elim=S.items.filter(i=>i.verdict==='eliminar').length;
+  const card=i=>{const q=i.q||{};const sg=suggestion(q);const qb=(k,txt)=>`<button class="q ${q[k]===true?'y':q[k]===false?'n':''}" data-act="q" data-id="${i.id}" data-k="${k}">${txt}<b>${q[k]===true?'SIM':q[k]===false?'NÃO':'—'}</b></button>`;
+    const V=[['cume','Cume'],['acao','Ação'],['delegar','Delegar'],['automatizar','Automatizar'],['depois','Mais tarde'],['eliminar','Eliminar']];
+    return `<div class="card-t"><div class="row" style="padding:0;border:0"><span></span><div class="tt">${esc(i.t)}</div><button class="btn ghost sm" data-act="del" data-id="${i.id}" aria-label="Apagar">✕</button></div>
+     <div class="qs">${qb('a','Faz avançar um dos 3 objetivos?')}${qb('m','Tem de ser feito por mim?')}${qb('r','Repete-se regularmente?')}</div>
+     <div class="verdicts">${V.map(v=>`<button class="vb ${sg===v[0]?'sug':''}" data-act="verdict" data-id="${i.id}" data-v="${v[0]}">${v[1]}</button>`).join('')}</div>
+     ${ui.pending&&ui.pending.id===i.id?pendingForm(i,goals):''}</div>`};
+  return `<div class="grid"><div class="col">
+   <section class="panel"><div class="panel-h"><div><div class="eyebrow">Filtro 90/10</div><h2>Triagem · ${ib.length} por decidir</h2></div></div>
+    <div class="muted" style="font-size:13.5px">Responde às três perguntas e a decisão sugerida fica destacada. Só entra no cume o que faz avançar um objetivo e tem de ser teu.</div>
+    <div class="inrow"><input type="text" id="cap2" placeholder="Capturar mais um…"><button class="btn pri" data-act="cap2">Guardar</button></div>
+   </section>
+   ${ib.length?ib.map(card).join(''):`<section class="panel sunk"><div class="empty-s">Caixa de entrada vazia. Tudo o que entra aqui passa pelo filtro antes de roubar tempo ao cume.</div></section>`}
+  </div><div class="col">
+   <section class="panel"><div><div class="eyebrow">Delegado</div><h3 style="margin-top:4px">A acompanhar</h3></div>
+    <div class="list">${dele.length?dele.map(i=>`<div class="row ${i.done?'done':''}"><button class="chk ${i.done?'on':''}" data-act="toggle" data-id="${i.id}" aria-label="Confirmado como feito"></button><div class="tx">${esc(i.t)}<div class="meta">${i.who?'→ '+esc(i.who):'Sem responsável'}</div></div><button class="btn ghost sm" data-act="del" data-id="${i.id}" aria-label="Apagar">✕</button></div>`).join(''):'<div class="empty-s">Nada delegado. O que outros podem fazer, deixa-os fazer.</div>'}</div></section>
+   <section class="panel"><div><div class="eyebrow">Automatizar ou sistematizar</div><h3 style="margin-top:4px">Repetições a matar</h3></div>
+    <div class="list">${auto.length?auto.map(i=>`<div class="row ${i.done?'done':''}"><button class="chk ${i.done?'on':''}" data-act="toggle" data-id="${i.id}" aria-label="Automatizado"></button><div class="tx">${esc(i.t)}</div><button class="btn ghost sm" data-act="del" data-id="${i.id}" aria-label="Apagar">✕</button></div>`).join(''):'<div class="empty-s">Nada por automatizar.</div>'}</div></section>
+   <section class="panel"><div><div class="eyebrow">Mais tarde</div><h3 style="margin-top:4px">Estacionado</h3></div>
+    <div class="list">${later.length?later.map(i=>`<div class="row"><span></span><div class="tx">${esc(i.t)}</div><div class="acts"><button class="btn ghost sm" data-act="reopen" data-id="${i.id}">Triar</button></div></div>`).join(''):'<div class="empty-s">Nada estacionado.</div>'}</div></section>
+   <section class="panel sunk"><div class="stat" style="background:transparent;padding:0"><div class="v">${elim}</div><div class="k">coisas que decidiste não fazer. Cada uma é tempo devolvido ao cume.</div></div></section>
+  </div></div>`}
+function pendingForm(i,goals){
+  if(ui.pending.v==='cume')return goals.length?`<div class="sub"><select id="pg">${goals.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="ptoday" checked> Para hoje</label><button class="btn sm pri" data-act="confirmCume" data-id="${i.id}">Confirmar</button></div>`:`<div class="alert">Ainda não tens objetivos. Define-os em Progresso.</div>`;
+  if(ui.pending.v==='acao')return `<div class="sub"><select id="pa" aria-label="Divisão">${S.areas.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><select id="ph" aria-label="Horizonte"><option value="hoje">Hoje</option><option value="semana" selected>Esta semana</option><option value="depois">Mais tarde</option></select><button class="btn sm pri" data-act="confirmAcao" data-id="${i.id}">Confirmar</button></div>`;
+  if(ui.pending.v==='delegar')return `<div class="sub"><input type="text" id="pwho" placeholder="Delegar a quem?"><button class="btn sm pri" data-act="confirmDel" data-id="${i.id}">Confirmar</button></div>`;
+  return ''}
+
+function viewFoco(){
+  const r=S.running;
+  if(r){const it=itemById(r.itemId);
+   return `<div class="grid"><div class="col"><section class="panel timer"><div class="eyebrow">Bloco de foco · ${r.planned} min${r.pausedAt?' · em pausa':''}</div>
+    <div class="clock" id="clock">--:--</div><div class="ring"><i id="ringbar" style="width:0"></i></div>
+    <div class="task">${it?esc(it.t):'Trabalho profundo'}</div>
+    <div class="chips" style="justify-content:center">${r.pausedAt?`<button class="btn big pri" data-act="resume">Retomar</button>`:`<button class="btn big" data-act="pause">Pausa</button>`}
+    ${it?`<button class="btn big pri" data-act="finishDone">Feito</button>`:''}<button class="btn big" data-act="finish">Terminar bloco</button></div>
+    <div style="width:100%;max-width:520px" class="field"><label for="fnote">O que avançou? (opcional)</label><input type="text" id="fnote" placeholder="Uma linha para o registo"></div>
+   </section></div><div class="col">
+    <section class="panel"><div><div class="eyebrow">Durante o bloco</div><h3 style="margin-top:4px">Veio-te algo à cabeça?</h3></div>
+     <div class="muted" style="font-size:13px">Anota e volta ao trabalho. Fica na caixa de entrada para triar depois.</div>
+     <div class="inrow"><input type="text" id="fcap" placeholder="Anotar e voltar"><button class="btn" data-act="fcap">Anotar</button></div>
+     <button class="btn" data-act="interrupt">Fui interrompido (+1) · <span class="mono">${r.interruptions||0}</span></button></section>
+    <section class="panel sunk"><div class="tip"><b>Regra do bloco</b>Uma tarefa. Sem email, sem telemóvel, sem separadores extra. Quando o tempo acabar, para e regista.</div></section>
+   </div></div>`}
+  const opts=[];activeGoals().forEach(g=>stepsOf(g.id).filter(s=>!s.done).forEach(s=>opts.push([s.id,s.t+' — '+g.title])));
+  todayItems().filter(i=>!i.done&&!i.goalId).forEach(i=>opts.push([i.id,i.t]));
+  actionsAll().filter(i=>!i.done&&!i.goalId&&i.today!==T()&&(i.h==='semana'||in7(i.due))).forEach(i=>opts.push([i.id,i.t+' — '+areaName(i.area)]));
+  const pick=ui.focusPick||S.mit[T()]||(opts[0]&&opts[0][0])||'';
+  const pre=S.pre[T()]||{};
+  const PRE=['Telemóvel fora de alcance','Notificações desligadas','Separadores e apps fechados','Email fechado','Água e o que precisas à mão','Sei qual é o resultado do bloco'];
+  const done=S.sessions.filter(s=>s.date===T());
+  return `<div class="grid"><div class="col"><section class="panel timer">
+    <div class="eyebrow">Proteger o tempo de foco</div><div class="clock">${z(S.settings.mins)}:00</div>
+    <div class="chips" style="justify-content:center">${[25,50,90].map(m=>`<button class="chip ${S.settings.mins===m?'on':''}" data-act="mins" data-m="${m}">${m} min</button>`).join('')}</div>
+    <div style="width:100%;max-width:560px" class="field"><label for="fpick">Em que vais trabalhar?</label>
+     <select id="fpick">${opts.length?opts.map(o=>`<option value="${o[0]}" ${o[0]===pick?'selected':''}>${esc(o[1])}</option>`).join(''):''}<option value="" ${!opts.length?'selected':''}>Trabalho profundo sem tarefa associada</option></select></div>
+    <button class="btn big pri" data-act="start">Iniciar bloco</button>
+   </section>
+   <section class="panel"><div><div class="eyebrow">Antes de começar</div><h3 style="margin-top:4px">Fechar as portas ao ruído</h3></div>
+    <div class="pre">${PRE.map((p,i)=>`<label><input type="checkbox" data-act="pre" data-i="${i}" ${pre[i]?'checked':''}> ${p}</label>`).join('')}</div></section>
+  </div><div class="col">
+   <section class="panel"><div><div class="eyebrow">Blocos de hoje</div><h3 style="margin-top:4px">${done.length} · ${fmtMin(done.reduce((a,s)=>a+s.mins,0))}</h3></div>
+    <div class="list">${done.length?done.map(s=>{const it=itemById(s.itemId);return `<div class="row"><span class="mono muted" style="font-size:12px">${z(new Date(s.start).getHours())}:${z(new Date(s.start).getMinutes())}</span><div class="tx">${it?esc(it.t):'Trabalho profundo'}${s.note?`<div class="meta">${esc(s.note)}</div>`:''}</div><span class="mono" style="font-size:12.5px">${s.mins}′</span></div>`}).join(''):'<div class="empty-s">Ainda nenhum. O primeiro bloco do dia é o que mais conta.</div>'}</div></section>
+   ${captureBlock()}
+  </div></div>`}
+
+function viewProgresso(){
+  const gs=activeGoals();const arch=S.goals.filter(g=>g.archived||g.doneAt);
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+  const vals=days.map(d=>dayStats(dkey(d)));const max=Math.max(60,...vals.map(v=>v.f+v.d));
+  const W=420,H=150,pb=22,pt=10,bw=34,gap=(W-7*bw)/7;
+  const ticks=[0,Math.round(max/2),max];
+  const bars=vals.map((v,i)=>{const x=gap/2+i*(bw+gap);const hf=(v.f/max)*(H-pb-pt),hd=(v.d/max)*(H-pb-pt);
+    return `<rect x="${x}" y="${H-pb-hf}" width="${bw}" height="${Math.max(0,hf)}" rx="3" fill="var(--accent)"/><rect x="${x}" y="${H-pb-hf-hd}" width="${bw}" height="${Math.max(0,hd)}" rx="3" fill="var(--granite)" opacity=".75"/>
+    <text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${days[i].toLocaleDateString('pt-PT',{weekday:'short'}).replace('.','')}</text>
+    ${v.ratio!=null?`<text x="${x+bw/2}" y="${H-pb-hf-hd-4}" text-anchor="middle">${Math.round(v.ratio*100)}%</text>`:''}`}).join('');
+  const grid=ticks.map(t=>{const y=H-pb-(t/max)*(H-pb-pt);return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`}).join('');
+  let streak=0;for(let i=0;i<365;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d);if(S.sessions.some(s=>s.date===k))streak++;else if(i>0)break;}
+  const wk=vals.reduce((a,v)=>a+v.f,0),wd=vals.reduce((a,v)=>a+v.d,0);
+  const last30=Date.now()-30*864e5;const dc={};S.distractions.filter(d=>d.ts>last30).forEach(d=>dc[d.type]=(dc[d.type]||0)+d.mins);
+  const dmax=Math.max(1,...Object.values(dc));
+  const goalCard=g=>{const st=stepsOf(g.id);return `<section class="panel"><div class="panel-h"><div style="min-width:0"><div class="eyebrow">Objetivo</div><h3 style="margin-top:4px;overflow-wrap:anywhere">${esc(g.title)}</h3></div>
+    <div class="acts"><button class="btn sm" data-act="goalDone" data-id="${g.id}">Cume atingido</button><button class="btn ghost sm" data-act="goalArch" data-id="${g.id}">Arquivar</button></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+     <div class="field"><label for="why-${g.id}">Porque importa</label><input type="text" id="why-${g.id}" data-goalf="why" data-id="${g.id}" value="${esc(g.why)}" placeholder="Impacto a longo prazo"></div>
+     <div class="field"><label for="met-${g.id}">Como sei que cheguei</label><input type="text" id="met-${g.id}" data-goalf="metric" data-id="${g.id}" value="${esc(g.metric)}" placeholder="Resultado visível e mensurável"></div></div>
+    <div class="list">${st.length?st.map(s=>`<div class="row ${s.done?'done':''}"><button class="chk ${s.done?'on':''}" data-act="toggle" data-id="${s.id}" aria-label="Marcar passo"></button><div class="tx">${s.milestone?'<span class="tag warn">Marco</span>':''}${s.today===T()&&!s.done?'<span class="tag">Hoje</span>':''}${esc(s.t)}</div>
+      <div class="acts">${s.done?'':`<button class="btn ghost sm" data-act="today" data-id="${s.id}">${s.today===T()?'Tirar de hoje':'Hoje'}</button>`}<button class="btn ghost sm" data-act="mile" data-id="${s.id}" aria-label="Marcar como marco">${s.milestone?'★':'☆'}</button><button class="btn ghost sm" data-act="del" data-id="${s.id}" aria-label="Apagar">✕</button></div></div>`).join(''):'<div class="empty-s">Parte o objetivo em passos que caibam num bloco de foco.</div>'}</div>
+    <div class="inrow"><input type="text" id="step-${g.id}" data-stepfor="${g.id}" placeholder="Próximo passo…"><button class="btn" data-act="addStep" data-id="${g.id}">Adicionar passo</button></div></section>`};
+  const hasEx=S.goals.some(g=>g.title.startsWith('Exemplo · '))||S.items.some(i=>i.t.startsWith('Exemplo · '));
+  return `<div class="grid"><div class="col">
+   <section class="panel"><div class="panel-h"><div><div class="eyebrow">Camada de foco</div><h2>Os teus 3 objetivos</h2></div><span class="mono muted">${gs.length}/3</span></div>
+    ${gs.length<3?`<div class="inrow"><input type="text" id="newGoal" placeholder="Novo objetivo: resultado concreto, com prazo"><button class="btn pri" data-act="addGoal">Adicionar</button></div>`:'<div class="muted" style="font-size:13px">Limite atingido. Para entrar um novo, outro tem de sair.</div>'}
+    ${!S.goals.length?`<button class="btn sm" data-act="example" style="align-self:flex-start">Carregar exemplo</button>`:''}${hasEx?`<button class="btn sm ghost" data-act="clearEx" style="align-self:flex-start">Remover exemplos</button>`:''}
+   </section>
+   ${gs.map(goalCard).join('')}
+   ${arch.length?`<section class="panel sunk"><div class="eyebrow">Cumes e arquivo</div><div class="list">${arch.map(g=>`<div class="row"><span>${g.doneAt?'⛳':''}</span><div class="tx">${esc(g.title)}<div class="meta">${g.doneAt?'Atingido a '+new Date(g.doneAt).toLocaleDateString('pt-PT'):'Arquivado'}</div></div><button class="btn ghost sm" data-act="goalRestore" data-id="${g.id}">Reativar</button></div>`).join('')}</div></section>`:''}
+  </div><div class="col">
+   <section class="panel"><div><div class="eyebrow">Últimos 7 dias</div><h3 style="margin-top:4px">Foco vs. distração</h3></div>
+    <div class="stats"><div class="stat"><div class="v">${fmtMin(wk)}</div><div class="k">em foco</div></div><div class="stat"><div class="v">${wk+wd?Math.round(wk/(wk+wd)*100)+'%':'—'}</div><div class="k">rácio da semana</div></div><div class="stat"><div class="v">${streak}</div><div class="k">dias seguidos com foco</div></div></div>
+    <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Minutos de foco e distração por dia">${grid}${bars}</svg></div>
+    <div class="chips" style="font-size:12px"><span><span class="tag">■</span>foco</span><span><span class="tag g">■</span>distração</span></div></section>
+   <section class="panel"><div><div class="eyebrow">Últimos 30 dias</div><h3 style="margin-top:4px">De onde vem o ruído</h3></div>
+    ${Object.keys(dc).length?DTYPES.filter(t=>dc[t[0]]).sort((a,b)=>dc[b[0]]-dc[a[0]]).map(t=>`<div class="hbar"><span>${t[1]}</span><span class="tr"><i style="width:${dc[t[0]]/dmax*100}%"></i></span><span class="mono" style="text-align:right">${fmtMin(dc[t[0]])}</span></div>`).join(''):'<div class="empty-s">Sem distrações registadas.</div>'}
+   </section>
+  </div></div>`}
+
+function viewRituais(){
+  const m=S.morning[T()]||{};const total=MORNING.reduce((a,c)=>a+c[1].length,0);const done=Object.values(m).filter(Boolean).length;
+  const rv=S.reviews[T()]||{};
+  const past=Object.keys(S.reviews).filter(k=>k!==T()).sort().reverse().slice(0,5);
+  return `<div class="col">
+   <section class="panel"><div class="panel-h"><div><div class="eyebrow">Ritual da manhã</div><h2>Plano de implementação</h2></div><span class="mono muted">${done}/${total}</span></div>
+    <div class="bar" style="margin:0"><i style="width:${done/total*100}%"></i></div>
+    <div class="rit">${MORNING.map((c,ci)=>`<div class="colr"><div class="eyebrow">${c[0]}</div>${c[1].map((t,ti)=>{const k=ci+'-'+ti;return `<label><input type="checkbox" data-act="morn" data-k="${k}" ${m[k]?'checked':''}> ${t}</label>`}).join('')}</div>`).join('')}</div></section>
+   <div class="principle"><div class="eyebrow" style="color:inherit;opacity:.8">O princípio</div><div class="big">Menos ruído. Mais progresso.</div></div>
+   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+   <section class="panel"><div><div class="eyebrow">Revisão do fim do dia · 3 minutos</div><h3 style="margin-top:4px">Fechar o dia</h3></div>
+    <div class="field"><label for="rv1">O que fez avançar o cume hoje?</label><textarea id="rv1" data-rev="moved">${esc(rv.moved)}</textarea></div>
+    <div class="field"><label for="rv2">O que foi ruído e posso remover?</label><textarea id="rv2" data-rev="noise">${esc(rv.noise)}</textarea></div>
+    <div class="field"><label for="rv3">Amanhã, primeiro, o mais importante:</label><input type="text" id="rv3" data-rev="tomorrow" value="${esc(rv.tomorrow)}" placeholder="Fica como prioridade de amanhã"></div>
+    <button class="btn pri" data-act="saveRev" style="align-self:flex-start">Guardar revisão</button>
+    ${past.length?`<div class="list">${past.map(k=>{const r=S.reviews[k];return `<div class="row"><span class="mono muted" style="font-size:11.5px">${k.slice(8)}/${k.slice(5,7)}</span><div class="tx" style="font-size:13.5px">${esc(r.moved||'—')}${r.noise?`<div class="meta">Ruído: ${esc(r.noise)}</div>`:''}</div><span></span></div>`}).join('')}</div>`:''}
+   </section>
+   <section class="panel"><div><div class="eyebrow">Limites</div><h3 style="margin-top:4px">A minha lista do "não"</h3></div>
+    <div class="muted" style="font-size:13px">Regras que protegem o tempo de foco. Lê-as antes de aceitar qualquer pedido.</div>
+    <div class="list">${S.notList.length?S.notList.map((n,i)=>`<div class="row"><span class="muted">—</span><div class="tx">${esc(n)}</div><button class="btn ghost sm" data-act="delNot" data-i="${i}" aria-label="Apagar">✕</button></div>`).join(''):`<div class="empty-s">Por exemplo: "Sem reuniões antes das 11h", "Email só às 12h e às 17h", "Não aceito reuniões sem agenda".</div>`}</div>
+    <div class="inrow"><input type="text" id="notAdd" placeholder="Nova regra"><button class="btn" data-act="notAdd">Adicionar</button></div>
+    <div class="field"><label for="weekCut">Distração recorrente a eliminar esta semana</label><div class="inrow"><input type="text" id="weekCut" value="${esc(S.weekCut)}" placeholder="Ex.: reunião de ponto semanal que podia ser um email"><button class="btn" data-act="saveCut">Guardar</button></div></div>
+   </section></div>
+  </div>`}
+
+function render(){
+  const h=(location.hash||'').slice(1);ui.tab=['acoes','10m','urgente','actions','delegar','executadas'].includes(h)?h:'acoes';ui.af=ui.tab==='acoes'?'todas':ui.tab;
+  // roll over: unfinished tasks scheduled for a past day move to today
+  {let moved=0;S.items.forEach(i=>{if(!i.done&&!i.delegated&&i.today&&i.today<T()){if(!i.origDay)i.origDay=i.today;i.today=T();moved++}});if(moved){persist();setTimeout(()=>toast(moved+(moved>1?' tarefas transitaram':' tarefa transitou')+' para hoje.'),300)}}
+  // apply yesterday's review "tomorrow" to today's MIT
+  const y=new Date();y.setDate(y.getDate()-1);const yr=S.reviews[dkey(y)];
+  if(yr&&yr.tomorrow&&!S.mit[T()]&&!yr.applied){const it=capture(yr.tomorrow,{verdict:'acao',area:'_none',type:guessType(yr.tomorrow),today:T()});S.mit[T()]=it.id;yr.applied=true;persist();}
+  renderHeader();
+  const v=viewAcoes;
+  $('#view').innerHTML=v();tick();
+  if(ui.migrated){ui.migrated=false;persist()}
+}
+function tick(){const r=S.running;if(!r)return;const el=runElapsed();const rem=r.planned*60-el;const over=rem<0;const a=Math.abs(Math.round(rem));
+  const txt=(over?'+':'')+z(Math.floor(a/60))+':'+z(a%60);const c=$('#clock');if(c){c.textContent=txt;c.style.color=over?'var(--ok)':''}
+  const rb=$('#ringbar');if(rb)rb.style.width=Math.min(100,el/(r.planned*60)*100)+'%';const rc=$('#rbclock');if(rc)rc.textContent=txt;
+  if(over&&!r.notified){r.notified=true;toast('Tempo! Regista o que avançou e faz uma pausa.')}}
+setInterval(tick,1000);
+
+/* ---------- events ---------- */
+function val(id){const e=document.getElementById(id);return e?e.value:''}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.matches('input'))return;const a=b.dataset.act,id=b.dataset.id,it=id&&itemById(id);
+  switch(a){
+   case 'goProg':location.hash='progresso';return;
+   case 'example':loadExample();return;
+   case 'clearEx':clearExamples();return;
+   case 'focusItem':ui.focusPick=id;if(S.running){location.hash='foco';return}startFocus(id,S.settings.mins);return;
+   case 'toggle':if(it){setDone(it,!it.done);persist();render()}return;
+   case 'setMit':{const v=val('mitSel');if(v){S.mit[T()]=v;const x=itemById(v);if(x)x.today=T();persist();render()}return}
+   case 'clearMit':delete S.mit[T()];persist();render();return;
+   case 'untoday':if(it){it.today=null;if(S.mit[T()]===id)delete S.mit[T()];persist();render()}return;
+   case 'today':if(it){it.today=it.today===T()?null:T();persist();render()}return;
+   case 'todayAdd':{const x=capture(val('todayAdd'),{today:T()});if(x){persist();render();toast('Adicionada a hoje. Tria-a no Filtro.')}return}
+   case 'cap':case 'cap2':{if(capture(val(a))){persist();render();toast('Capturado. Triagem depois.')}return}
+   case 'fcap':{if(capture(val('fcap'))){persist();toast('Anotado. Volta ao bloco.');document.getElementById('fcap').value=''}return}
+   case 'dmins':S.settings.dmins=+b.dataset.m;persist();render();return;
+   case 'dist':S.distractions.push({ts:Date.now(),date:T(),type:b.dataset.t,mins:S.settings.dmins});persist();render();toast(DMAP[b.dataset.t]+': '+S.settings.dmins+' min registados.');return;
+   case 'q':{if(!it)return;it.q=it.q||{};const k=b.dataset.k;it.q[k]=it.q[k]===true?false:it.q[k]===false?undefined:true;persist();render();return}
+   case 'verdict':{if(!it)return;const v=b.dataset.v;
+     if(v==='cume'||v==='delegar'){ui.pending={id,v};render();return}
+     it.verdict=v;ui.pending=null;persist();render();toast(v==='eliminar'?'Eliminado. Menos ruído.':v==='automatizar'?'Na lista para automatizar.':'Estacionado para mais tarde.');return}
+   case 'confirmCume':{if(!it)return;it.verdict='cume';it.goalId=val('pg');it.order=stepsOf(it.goalId).length;const tdy=document.getElementById('ptoday');if(tdy&&tdy.checked)it.today=T();ui.pending=null;persist();render();toast('No cume.');return}
+   case 'confirmDel':{if(!it)return;it.verdict='delegar';it.who=val('pwho').trim();it.today=null;ui.pending=null;persist();render();toast('Delegado. Acompanha na coluna ao lado.');return}
+   case 'confirmAcao':{if(!it)return;if(!it.type)it.type=guessType(it.t);const hz=val('ph');it.verdict='acao';it.area=val('pa');it.h=hz==='hoje'?null:hz;if(hz==='hoje')it.today=T();ui.pending=null;persist();render();toast('Ação em '+areaName(it.area)+'.');return}
+   case 'aFilter':ui.af=b.dataset.h;ui.editId='';render();return;
+   case 'qaAdd':{const hz=val('qa-h');const ar=val('qa-a');if(!ar){toast('Escolhe o assunto.');const f=document.getElementById('qa-a');if(f)f.focus();return}const qw=val('qa-w').trim();if(hz==='delegar'&&!qw){toast('Indica a quem delegas.');const f=document.getElementById('qa-w');if(f)f.focus();return}const qs=subsOf(ar).includes(val('qa-s'))?val('qa-s'):'';const x=capture(val('qa'),{sub:qs,cat:(qs&&catOfSub(ar,qs))||(catsOf(ar).includes(val('qa-c'))?val('qa-c'):''),type:val('qa-t')||guessType(val('qa')),verdict:'acao',area:ar,...hzFields(hz),...(hz==='delegar'?{delegated:true,who:qw,h:'espera'}:{}),due:val('qa-d')||null});
+     if(x){ui.lastArea=ar;persist();render();toast('Ação adicionada a '+areaName(ar)+'.');const q=document.getElementById('qa');if(q)q.focus()}return}
+   case 'aAdd':{const h=ui.af;const sb=val('adds-'+id)||'';const x=capture(val('add-'+id),{sub:sb,cat:(sb&&catOfSub(id,sb))||val('addc-'+id)||'',type:val('addt-'+id)||guessType(val('add-'+id)),verdict:'acao',area:id,...hzFields(h),due:null});
+     if(x){persist();render();const n=document.getElementById('add-'+id);if(n)n.focus()}return}
+   case 'aEdit':{const c=b.dataset.ctx||'';const same=ui.editId===id&&(ui.editCtx||'')===c;ui.editId=same?'':id;ui.editCtx=c;ui.altId='';ui.delAsk='';render();if(!same){const n=document.getElementById('ae-n');if(n){n.focus();n.selectionStart=n.selectionEnd=n.value.length}}return}
+   case 'aSave':{if(!it)return;const t=val('ae-t').trim();if(t)it.t=t;it.area=val('ae-a');{const hv=val('ae-h');const hf=hzFields(hv);if(hv==='delegar'){if(!val('ae-w').trim()){toast('Indica a quem delegas.');return}it.delegated=true;it.h='espera';it.today=null}else{it.delegated=false;it.h=hf.h;if(it.today!==hf.today)it.origDay=null;it.today=hf.today}}it.due=val('ae-d')||null;it.who=val('ae-w').trim();it.type=val('ae-ty')||'acao';it.sub=subsOf(it.area).includes(val('ae-s'))?val('ae-s'):'';it.cat=(it.sub&&catOfSub(it.area,it.sub))||(catsOf(it.area).includes(val('ae-c'))?val('ae-c'):'');
+     const g=val('ae-g');if(g){if(it.goalId!==g){it.goalId=g;it.order=stepsOf(g).length}it.verdict='cume'}else{it.goalId=null;if(it.verdict==='cume')it.verdict='acao'}
+     ui.editId='';ui.altId='';persist();render();toast('Tarefa alterada.');return}
+   case 'aNewDiv':{const n=val('newDiv').trim();if(n){S.areas.push({id:'a'+uid(),name:n});persist();render();toast('Divisão "'+n+'" criada.')}return}
+   case 'aRename':ui.renameId=ui.renameId===id?'':id;render();{const n=document.getElementById('rn-'+id);if(n){n.focus();n.select()}}return;
+   case 'aRenameSave':{const a=S.areas.find(x=>x.id===id);const n=val('rn-'+id).trim();if(a&&n)a.name=n;ui.renameId='';persist();render();return}
+   case 'aDelDiv':{if(S.items.some(i=>i.area===id)){ui.confirmDiv=id;render();return}S.areas=S.areas.filter(a=>a.id!==id);persist();render();return}
+   case 'aDelDivYes':S.items.forEach(i=>{if(i.area===id)i.area='_none'});S.areas=S.areas.filter(a=>a.id!==id);ui.confirmDiv='';persist();render();toast('Divisão removida.');return;
+   case 'aDelDivNo':ui.confirmDiv='';render();return;
+   case 'aDown':{const k=S.areas.findIndex(a=>a.id===id);if(k>=0&&k<S.areas.length-1){const t=S.areas[k+1];S.areas[k+1]=S.areas[k];S.areas[k]=t;persist();render()}return}
+   case 'aTop':{const k=S.areas.findIndex(a=>a.id===id);if(k>0){const [x]=S.areas.splice(k,1);S.areas.unshift(x);persist();render()}return}
+   case 'aSortAZ':S.areas.sort((x,y)=>x.name.localeCompare(y.name,'pt',{sensitivity:'base',numeric:true}));persist();render();toast('Divisões por ordem alfabética.');return;
+   case 'ordOpen':ui.ord=!ui.ord;render();return;
+   case 'aUp':{const k=S.areas.findIndex(a=>a.id===id);if(k>0){const t=S.areas[k-1];S.areas[k-1]=S.areas[k];S.areas[k]=t;persist();render()}return}
+   case 'meToday':if(it){it.today=it.today===T()?null:T();if(it.today)it.delegated=false;persist();render()}return;
+   case 'meTomorrow':if(it){it.today=it.today===TM()?null:TM();if(it.today){it.delegated=false;toast('Fica para amanhã. Amanhã aparece na Daily Actions.')}persist();render()}return;
+   case 'dlgOpen':{const c=b.dataset.ctx||'';const same=ui.dlgId===id&&(ui.dlgCtx||'')===c;ui.dlgId=same?'':id;ui.dlgCtx=c;ui.editId='';render();const w=document.getElementById('dlg-w');if(w&&!same)w.focus();return}
+   case 'dlgSave':{if(!it)return;const w=val('dlg-w').trim();if(!w){toast('Indica a quem delegas.');return}it.who=w;it.delegated=true;it.h='espera';it.today=null;if(S.mit[T()]===id)delete S.mit[T()];ui.dlgId='';persist();render();toast('Delegado a '+w+'. Está agora em Tarefas Delegadas.');return}
+   case 'dlgClear':if(it){it.delegated=false;if(it.h==='espera')it.h=null;ui.dlgId='';persist();render()}return;
+   case 'catF':ui.catF=ui.catF||{};ui.catF[id]=(b.dataset.s&&ui.catF[id]===b.dataset.s)?'':b.dataset.s;ui.subF=ui.subF||{};ui.subF[id]='';render();return;
+   case 'catAdd':{const a=areaById(id);const n=val('catn-'+id).trim();if(a&&n){a.cats=[...new Set([...(a.cats||[]),n])];persist();render();toast('Categoria "'+n+'" criada.')}return}
+   case 'catDel':{const a=areaById(id);const n=b.dataset.s;if(a){a.cats=(a.cats||[]).filter(x=>x!==n);Object.keys(a.subCat||{}).forEach(k=>{if(a.subCat[k]===n)delete a.subCat[k]});S.items.forEach(i=>{if(i.area===id&&i.cat===n)i.cat=''});if(ui.catF)ui.catF[id]='';persist();render()}return}
+   case 'manage':ui.manage=!ui.manage;ui.ord=ui.manage;render();return;
+   case 'divF':ui.divF=id||'';ui.editId='';render();window.scrollTo(0,0);return;
+   case 'noteSave':{if(!it)return;if(ui.altId===id){const sv=document.querySelector('[data-act="aSave"][data-id="'+id+'"]');if(sv){sv.click();return}}
+     const n=document.getElementById('ae-n');if(n)it.notes=n.value;ui.editId='';ui.altId='';ui.delAsk='';persist();render();toast('Guardado.');return}
+   case 'aAlt':ui.altId=ui.altId===id?'':id;ui.delAsk='';render();return;
+   case 'aDelAsk':ui.delAsk=id;ui.altId='';render();return;
+   case 'aDelNo':ui.delAsk='';render();return;
+   case 'bkExport':{const data=JSON.stringify({app:'summit',exported:new Date().toISOString(),state:S});const name='summit-dados-'+T()+'.json';
+     try{const file=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Summit — dados'}).catch(()=>{});return}}catch(e){}
+     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Ficheiro exportado.');return}
+   case 'subF':ui.subF=ui.subF||{};ui.subF[id]=(b.dataset.s&&ui.subF[id]===b.dataset.s)?'':b.dataset.s;render();return;
+   case 'subEd':ui.subEd=ui.subEd===id?'':id;render();{const n=document.getElementById('subn-'+id);if(n)n.focus()}return;
+   case 'subAdd':{const a=S.areas.find(x=>x.id===id);const n=val('subn-'+id).trim();if(a&&n){a.subs=sortSubs([...(a.subs||[]),n]);if(val('subc-'+id)){a.subCat=a.subCat||{};a.subCat[n]=val('subc-'+id)}persist();render();const f=document.getElementById('subn-'+id);if(f)f.focus()}return}
+   case 'subDel':{const a=S.areas.find(x=>x.id===id);const n=b.dataset.s;if(a){a.subs=(a.subs||[]).filter(x=>x!==n);S.items.forEach(i=>{if(i.area===id&&i.sub===n)i.sub=''});if(ui.subF&&ui.subF[id]===n)ui.subF[id]='';persist();render();toast('Subcategoria removida. As ações passam para Geral.')}return}
+   case 'reopen':if(it){it.verdict=null;persist();render()}return;
+   case 'del':if(it){ui.delAsk='';ui.editId='';S.items=S.items.filter(x=>x.id!==id);Object.keys(S.mit).forEach(k=>{if(S.mit[k]===id)delete S.mit[k]});persist();render()}return;
+   case 'mins':S.settings.mins=+b.dataset.m;persist();render();return;
+   case 'start':startFocus(val('fpick'),S.settings.mins);return;
+   case 'pause':S.running.pausedAt=Date.now();persist();render();return;
+   case 'resume':S.running.pausedTotal+=Date.now()-S.running.pausedAt;S.running.pausedAt=null;persist();render();return;
+   case 'finish':finishFocus(false);return;
+   case 'finishDone':finishFocus(true);return;
+   case 'interrupt':S.running.interruptions=(S.running.interruptions||0)+1;S.distractions.push({ts:Date.now(),date:T(),type:'interrup',mins:2});persist();render();return;
+   case 'addGoal':{const t=val('newGoal').trim();if(t&&addGoal(t)){persist();render();toast('Objetivo no cume. Agora, o primeiro passo.')}return}
+   case 'addStep':{const t=val('step-'+id).trim();if(t){capture(t,{verdict:'cume',goalId:id,order:stepsOf(id).length});persist();render();const n=document.getElementById('step-'+id);if(n)n.focus()}return}
+   case 'mile':if(it){it.milestone=!it.milestone;persist();render()}return;
+   case 'goalDone':{const g=goalById(id);if(g){g.doneAt=Date.now();persist();render();toast('Cume atingido. Celebra este marco.')}return}
+   case 'goalArch':{const g=goalById(id);if(g){g.archived=true;persist();render()}return}
+   case 'goalRestore':{const g=goalById(id);if(g){if(activeGoals().length>=3){toast('Já tens 3 objetivos ativos.');return}g.archived=false;g.doneAt=null;persist();render()}return}
+   case 'saveRev':{const r=S.reviews[T()]=S.reviews[T()]||{};document.querySelectorAll('[data-rev]').forEach(f=>r[f.dataset.rev]=f.value.trim());persist();render();toast(r.tomorrow?'Revisão guardada. A prioridade de amanhã está definida.':'Revisão guardada.');return}
+   case 'notAdd':{const t=val('notAdd').trim();if(t){S.notList.push(t);persist();render()}return}
+   case 'delNot':S.notList.splice(+b.dataset.i,1);persist();render();return;
+   case 'saveCut':S.weekCut=val('weekCut').trim();persist();render();toast('Guardado.');return;
+  }
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.note){const it=itemById(t.dataset.note);if(it){it.notes=t.value;persist()}}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='bkFile'){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);const st=o&&o.state?o.state:o;if(!st||!Array.isArray(st.items)||!Array.isArray(st.areas))throw new Error('x');
+      load(st);S.rev=Math.max(S.rev||0,1);persist();ui.bkMsg='';ui.manage=false;render();toast('Dados importados: '+S.items.length+' tarefas.')}catch(err){ui.bkMsg='Este ficheiro não tem dados do Summit. Escolhe o ficheiro summit-dados….json.';render()}};r.readAsText(f);return}
+  if(t.id==='qa-h'){const w=document.getElementById('qa-w');if(w){w.hidden=t.value!=='delegar';if(!w.hidden)w.focus()}return}
+  if(t.id==='qa-a'||t.id==='ae-a'){const c=document.getElementById(t.id==='qa-a'?'qa-c':'ae-c');if(c){c.innerHTML=catOpts(t.value,'',t.id==='qa-a'?'Categoria…':'Sem categoria');if(t.id==='qa-a')c.hidden=!catsOf(t.value).length}}
+  if(t.id==='qa-c'||t.id==='ae-c'){const ar=val(t.id==='qa-c'?'qa-a':'ae-a');const sel=document.getElementById(t.id==='qa-c'?'qa-s':'ae-s');if(sel)sel.innerHTML=subOpts(ar,'',t.id==='qa-c'?'Subcategoria…':'Sem subcategoria',t.value);return}
+  if(t.dataset.subcat){const a=areaById(t.dataset.subcat);if(a){a.subCat=a.subCat||{};if(t.value)a.subCat[t.dataset.s]=t.value;else delete a.subCat[t.dataset.s];S.items.forEach(i=>{if(i.area===a.id&&i.sub===t.dataset.s)i.cat=t.value||''});persist();render()}return}
+  if(t.dataset.catsel){const sel=document.getElementById('adds-'+t.dataset.catsel);if(sel)sel.innerHTML=subOpts(t.dataset.catsel,'','Subcategoria…',t.value);return}
+  if(t.id==='qa-a'||t.id==='ae-a'){const sel=document.getElementById(t.id==='qa-a'?'qa-s':'ae-s');if(sel){sel.innerHTML=subOpts(t.value,'',t.id==='qa-a'?'Subcategoria…':'Sem subcategoria');if(t.id==='qa-s'||t.id==='qa-a')sel.hidden=!subsOf(t.value).length}return}
+  if(t.dataset.act==='morn'){const m=S.morning[T()]=S.morning[T()]||{};m[t.dataset.k]=t.checked;persist();render();return}
+  if(t.dataset.act==='pre'){const p=S.pre[T()]=S.pre[T()]||{};p[t.dataset.i]=t.checked;persist();return}
+  if(t.id==='fpick'){ui.focusPick=t.value;return}
+  if(t.dataset.goalf){const g=goalById(t.dataset.id);if(g){g[t.dataset.goalf]=t.value.trim();persist()}}
+});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT'||e.target.type!=='text')return;const t=e.target;
+  const map={todayAdd:'todayAdd',cap:'cap',cap2:'cap2',fcap:'fcap',newGoal:'addGoal',notAdd:'notAdd',weekCut:'saveCut',pwho:'confirmDel',qa:'qaAdd',newDiv:'aNewDiv'};
+  let btn=null;if(t.dataset.stepfor)btn=document.querySelector(`[data-act="addStep"][data-id="${t.dataset.stepfor}"]`);
+  else if(t.dataset.addto)btn=document.querySelector(`[data-act="aAdd"][data-id="${t.dataset.addto}"]`);
+  else if(t.dataset.catnfor)btn=document.querySelector(`[data-act="catAdd"][data-id="${t.dataset.catnfor}"]`);
+  else if(t.dataset.subfor)btn=document.querySelector(`[data-act="subAdd"][data-id="${t.dataset.subfor}"]`);
+  else if(t.dataset.rename)btn=document.querySelector(`[data-act="aRenameSave"][data-id="${t.dataset.rename}"]`);
+  else if(t.id==='dlg-w')btn=document.querySelector('[data-act="dlgSave"]');
+  else if(t.id==='ae-t'||t.id==='ae-w')btn=document.querySelector('[data-act="aSave"]');
+  else if(t.id==='qa')btn=document.querySelector('[data-act="qaAdd"]');else if(map[t.id])btn=t.parentElement.querySelector(`[data-act="${map[t.id]}"]`);
+  if(btn){e.preventDefault();btn.click()}});
+let dragId=null;
+document.addEventListener('dragstart',e=>{const li=e.target.closest&&e.target.closest('[data-ord]');if(!li)return;dragId=li.dataset.ord;li.classList.add('drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
+document.addEventListener('dragover',e=>{const li=e.target.closest&&e.target.closest('[data-ord]');if(!li||!dragId)return;e.preventDefault();document.querySelectorAll('.ordlist li.over').forEach(x=>x.classList.remove('over'));li.classList.add('over')});
+document.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.ordlist li').forEach(x=>x.classList.remove('drag','over'))});
+document.addEventListener('drop',e=>{const li=e.target.closest&&e.target.closest('[data-ord]');if(!li||!dragId)return;e.preventDefault();const to=li.dataset.ord;if(to!==dragId){const from=S.areas.findIndex(a=>a.id===dragId);const [x]=S.areas.splice(from,1);const k=S.areas.findIndex(a=>a.id===to);S.areas.splice(from<=k?k+1:k,0,x);persist()}dragId=null;render()});
+window.addEventListener('hashchange',()=>{ui.pending=null;ui.editId='';ui.editCtx='';ui.dlgId='';ui.renameId='';ui.confirmDiv='';render();window.scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){render();if(S.running&&!S.running.pausedAt)lockWake()}});
+
+render();connect();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+})();
+</script>
+
+
+</body>
+</html>
