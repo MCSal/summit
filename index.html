@@ -353,7 +353,8 @@ function prune(){const lim=Date.now()-200*864e5;S.sessions=S.sessions.filter(s=>
 function saveLocal(){try{localStorage.setItem('r90',JSON.stringify(S))}catch(e){}}
 function persist(){S.rev=(S.rev||0)+1;S.updatedAt=Date.now();prune();saveLocal();
   if(me&&sb){dirty=true;setSync('saving');clearTimeout(saveT);saveT=setTimeout(flush,700)}}
-async function flush(){if(!me||!sb||saving||!dirty)return;saving=true;dirty=false;
+function devSynced(){try{return localStorage.getItem('summit-synced-'+myEmail())==='1'}catch(e){return true}}
+async function flush(){if(!me||!sb||saving||!dirty||!devSynced())return;saving=true;dirty=false;
   try{const r=await sb.from('summit_state').upsert({email:myEmail(),data:S,rev:S.rev||0,updated_at:new Date(S.updatedAt||Date.now()).toISOString()});
     if(r.error)throw r.error;setSync('ok')}
   catch(e){dirty=true;setSync(e&&(e.code==='42501'||/row-level|permission/i.test(e.message||''))?'denied':'err')}
@@ -364,7 +365,16 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{if(pendingRemote&&!bus
 async function pull(){if(!me||!sb)return;setSync('saving');
   const r=await sb.from('summit_state').select('data,updated_at').eq('email',myEmail()).maybeSingle();
   if(r.error){setSync(r.error.code==='42501'?'denied':'err');return}
-  if(!r.data){if((S.items||[]).length){dirty=true;flush()}else setSync('ok');return}
+  const fk='summit-synced-'+myEmail();let synced=false;try{synced=localStorage.getItem(fk)==='1'}catch(e){}
+  const mark=()=>{try{localStorage.setItem(fk,'1')}catch(e){}};
+  if(!r.data){mark();if((S.items||[]).length){dirty=true;flush()}else setSync('ok');return}
+  if(!synced){ // first sync on this device: keep the cloud list and add what exists only here
+    const R=JSON.parse(JSON.stringify(r.data.data||{}));R.items=R.items||[];R.areas=R.areas||[];
+    const ids=new Set(R.items.map(i=>i.id));const la={};(S.areas||[]).forEach(a=>la[a.id]=a.name);let added=0;
+    (S.items||[]).forEach(i=>{if(ids.has(i.id))return;const nm=(la[i.area]||'').toLowerCase();const m=R.areas.find(a=>(a.name||'').toLowerCase()===nm);
+      R.items.push(Object.assign({},i,{area:m?m.id:'_none',sub:m?i.sub:'',cat:m?i.cat:''}));added++});
+    mark();load(R);if(added){persist();toast(added+(added>1?' tarefas deste aparelho juntaram-se':' tarefa deste aparelho juntou-se')+' à nuvem.')}else{saveLocal();setSync('ok')}render();return}
+  mark();
   const rU=(r.data.data&&r.data.data.updatedAt)||0,lU=S.updatedAt||0;
   if(rU>lU)applyRemote(r.data.data);else if(lU>rU){dirty=true;flush();return}
   setSync('ok')}
