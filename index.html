@@ -265,6 +265,15 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .dsum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
 .dsum:first-of-type{border-top:0}
 .dsum:hover{color:var(--accent)}
+.auth{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.acard{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.acard h2{font-size:26px;text-transform:none;letter-spacing:0}
+.acard p{margin:0;font-size:13.5px}
+.acard input[type=email],.acard input[type=password]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%;font-size:16px}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;font-size:13.5px;padding:4px 0;text-align:left;cursor:pointer}
+.linkbtn.muted{color:var(--muted);font-weight:500}
+.amsg{font-size:13px;border-radius:8px;padding:9px 12px;background:var(--sunk)}
+.amsg.err{background:var(--bad-soft);color:var(--bad)} .amsg.ok{background:var(--ok-soft);color:var(--ok)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .runbar{position:fixed;left:0;right:0;bottom:0;background:var(--summit);color:var(--bg);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;gap:10px;align-items:center;z-index:40;font-size:14px}
@@ -285,7 +294,22 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
   <nav class="tabs divtabs" id="divtabs" aria-label="Divisões"></nav>
   <main id="view"></main>
 </div>
+<script src="supabase.js"></script>
 <div class="toast" id="toast"></div>
+<div class="auth" id="auth" hidden>
+  <form class="acard" onsubmit="return false">
+    <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><path d="M6 54 L32 12 L58 54 Z" fill="var(--accent)"/><path d="M32 12 L24 26 L28 24 L32 28 L36 23 L40 26 Z" fill="var(--surface)"/><path d="M32 12 V4 L40 6.5 L32 9" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>
+    <h2 id="aTitle">Entrar no Summit</h2>
+    <p class="muted" id="aSub"></p>
+    <div class="field" id="aEmailRow"><label for="aEmail">Email</label><input type="email" id="aEmail" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><label for="aPass">Palavra-passe</label><input type="password" id="aPass" autocomplete="current-password"></div>
+    <div class="amsg" id="aMsg" hidden></div>
+    <button class="btn pri big" id="aGo" type="submit">Entrar</button>
+    <button class="linkbtn" id="aMode" type="button">Primeira vez? Criar conta</button>
+    <button class="linkbtn" id="aForgot" type="button">Esqueci-me da palavra-passe</button>
+    <button class="linkbtn muted" id="aLocal" type="button">Usar só neste aparelho, sem nuvem</button>
+  </form>
+</div>
 
 <script>
 (function(){
@@ -320,15 +344,35 @@ var ui;ui={tab:'acoes',focusPick:'',addStepFor:'',af:'todas',editId:'',renameId:
 load(S);
 
 /* ---------- persistence ---------- */
-let docRef=null,saveT=null,saving=false,dirty=false;
-function setSync(k){const el=$('#sync');el.className='sync '+(k==='ok'?'ok':k==='err'?'err':'');el.lastChild.textContent=k==='ok'?'sincronizado':k==='err'?'erro ao guardar · guardado neste dispositivo':k==='saving'?'a guardar…':'guardado neste dispositivo';}
+const CFG={url:'https://rgzztqtesvirztnzhgoj.supabase.co',key:'sb_publishable_SERUEuWBpntOKGIXe1BHZQ_hbVZzvCM'};
+let sb=null,me=null,saveT=null,saving=false,dirty=false,chan=null,pendingRemote=null;
+const myEmail=()=>me&&me.email?me.email.toLowerCase():'';
+function setSync(k){const el=$('#sync');if(!el)return;el.className='sync '+(k==='ok'?'ok':k==='err'||k==='denied'?'err':'');
+  el.lastChild.textContent=k==='ok'?'sincronizado':k==='saving'?'a sincronizar…':k==='err'?'sem ligação · guardado neste aparelho':k==='denied'?'sem acesso à nuvem · guardado neste aparelho':'guardado só neste aparelho';}
 function prune(){const lim=Date.now()-200*864e5;S.sessions=S.sessions.filter(s=>s.start>lim);S.distractions=S.distractions.filter(d=>d.ts>lim);}
-function persist(){S.rev=(S.rev||0)+1;S.updatedAt=Date.now();prune();try{localStorage.setItem('r90',JSON.stringify(S))}catch(e){}
-  if(docRef){dirty=true;setSync('saving');clearTimeout(saveT);saveT=setTimeout(flush,600)}}
-async function flush(){if(!docRef||saving||!dirty)return;saving=true;dirty=false;
-  try{await docRef.set({json:JSON.stringify(S),rev:S.rev,updatedAt:S.updatedAt});setSync('ok')}
-  catch(e){dirty=true;setSync('err')}
-  finally{saving=false;if(dirty)saveT=setTimeout(flush,4000)}}
+function saveLocal(){try{localStorage.setItem('r90',JSON.stringify(S))}catch(e){}}
+function persist(){S.rev=(S.rev||0)+1;S.updatedAt=Date.now();prune();saveLocal();
+  if(me&&sb){dirty=true;setSync('saving');clearTimeout(saveT);saveT=setTimeout(flush,700)}}
+async function flush(){if(!me||!sb||saving||!dirty)return;saving=true;dirty=false;
+  try{const r=await sb.from('summit_state').upsert({email:myEmail(),data:S,rev:S.rev||0,updated_at:new Date(S.updatedAt||Date.now()).toISOString()});
+    if(r.error)throw r.error;setSync('ok')}
+  catch(e){dirty=true;setSync(e&&(e.code==='42501'||/row-level|permission/i.test(e.message||''))?'denied':'err')}
+  finally{saving=false;if(dirty)saveT=setTimeout(flush,6000)}}
+function busyTyping(){const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')}
+function applyRemote(d,msg){if(!d)return;if(busyTyping()){pendingRemote=[d,msg];return}pendingRemote=null;load(d);saveLocal();render();if(msg)toast(msg)}
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(pendingRemote&&!busyTyping())applyRemote(pendingRemote[0],pendingRemote[1])},300)});
+async function pull(){if(!me||!sb)return;setSync('saving');
+  const r=await sb.from('summit_state').select('data,updated_at').eq('email',myEmail()).maybeSingle();
+  if(r.error){setSync(r.error.code==='42501'?'denied':'err');return}
+  if(!r.data){if((S.items||[]).length){dirty=true;flush()}else setSync('ok');return}
+  const rU=(r.data.data&&r.data.data.updatedAt)||0,lU=S.updatedAt||0;
+  if(rU>lU)applyRemote(r.data.data);else if(lU>rU){dirty=true;flush();return}
+  setSync('ok')}
+function subscribe(){if(!sb||!me)return;try{if(chan)sb.removeChannel(chan)}catch(e){}
+  chan=sb.channel('summit-'+myEmail()).on('postgres_changes',{event:'*',schema:'public',table:'summit_state',filter:'email=eq.'+myEmail()},p=>{
+    const d=p.new&&p.new.data;if(d&&(d.updatedAt||0)>(S.updatedAt||0)&&!dirty)applyRemote(d,'Atualizado a partir de outro aparelho.')}).subscribe()}
+function startSync(){pull();subscribe()}
+function stopSync(){try{if(chan&&sb)sb.removeChannel(chan)}catch(e){}chan=null}
 function load(o){const d=DEFAULT();S=Object.assign(d,o||{});S.settings=Object.assign(DEFAULT().settings,S.settings||{});if(!Array.isArray(S.areas))S.areas=DEFAULT_AREAS();
   if(S.running){S.running=null;ui.migrated=(S.rev||0)>0}
   if(S.v<8){(S.items||[]).forEach(i=>{if(i.type&&!['telefonemas','mensagens','emails','acao','deslocacao','agendamento'].includes(i.type))i.type='acao'});S.v=8;ui.migrated=(S.rev||0)>0}
@@ -343,23 +387,50 @@ function catOpts(areaId,sel,none){return `<option value="">${none}</option>`+cat
 function subOpts(areaId,sel,none,cat){return `<option value="">${none}</option>`+subsOf(areaId).filter(x=>!cat||catOfSub(areaId,x)===cat).map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('')}
 try{const l=localStorage.getItem('r90');if(l)load(JSON.parse(l))}catch(e){}
 
-async function connect(){setSync('local');return;
-  if(!window.claude||!window.claude.use){setSync('local');return}
-  let d=null,u=null;try{[d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')])}catch(e){}
-  if(!d||!u){setSync('local');return}
-  let id=null;try{id=await u.id()}catch(e){}
-  if(!id){setSync('local');return}
-  docRef=d.doc('data/users/'+id+'/rule90');
-  const t=setTimeout(()=>setSync('local'),10000);
-  docRef.onSnapshot(snap=>{clearTimeout(t);
-    if(snap.metadata&&snap.metadata.hasPendingWrites)return;
-    if(snap.exists){const b=snap.data()||{};
-      if((b.rev||0)>(S.rev||0)){try{load(JSON.parse(b.json));try{localStorage.setItem('r90',b.json)}catch(e){}render()}catch(e){}}
-      else if((b.rev||0)<(S.rev||0)){dirty=true;flush()}
-    }else if((S.rev||0)>0){dirty=true;flush()}
-    if(!dirty&&!saving)setSync('ok');
-  },()=>{clearTimeout(t);setSync('err')});
+async function connect(){
+  if(!window.supabase||!window.supabase.createClient){setSync('local');return}
+  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'summit-auth'}});
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY'){showAuth('recover');return}
+    const u=session&&session.user;
+    if(u&&(!me||me.id!==u.id)){me=u;hideAuth();startSync();render()}
+    else if(!u&&ev==='SIGNED_OUT'){me=null;stopSync();setSync('local');showAuth('login');render()}});
+  let sess=null;try{sess=(await sb.auth.getSession()).data.session}catch(e){}
+  if(sess){me=sess.user;hideAuth();startSync();render()}
+  else{setSync('local');let skip=false;try{skip=localStorage.getItem('summit-local')==='1'}catch(e){} if(!skip)showAuth('login')}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me)pull()});
+  window.addEventListener('online',()=>{if(me){if(dirty)flush();else pull()}});
 }
+let authMode='login';
+const appUrl=()=>location.origin+location.pathname;
+function showAuth(m){authMode=m||'login';const a=$('#auth');if(!a)return;a.hidden=false;
+  const R=authMode==='recover',U=authMode==='signup';
+  $('#aTitle').textContent=R?'Nova palavra-passe':U?'Criar conta':'Entrar no Summit';
+  $('#aSub').textContent=R?'Escolhe a nova palavra-passe.':U?'Usa o teu email. Vais receber um email de confirmação.':'As tuas tarefas ficam guardadas na nuvem e iguais no telemóvel e no computador.';
+  $('#aEmailRow').hidden=R;$('#aForgot').hidden=R||U;$('#aMode').hidden=R;$('#aLocal').hidden=R;
+  $('#aMode').textContent=U?'Já tenho conta · Entrar':'Primeira vez? Criar conta';
+  $('#aGo').textContent=R?'Guardar palavra-passe':U?'Criar conta':'Entrar';
+  $('#aPass').setAttribute('autocomplete',R||U?'new-password':'current-password');aMsg('','');}
+function hideAuth(){const a=$('#auth');if(a)a.hidden=true}
+function aMsg(t,k){const e=$('#aMsg');if(!e)return;e.textContent=t;e.className='amsg '+(k||'');e.hidden=!t}
+document.addEventListener('click',async e=>{const b=e.target.closest('#aGo,#aMode,#aForgot,#aLocal,#aOut');if(!b||!sb)return;e.preventDefault();
+  const email=($('#aEmail').value||'').trim().toLowerCase(),pass=$('#aPass').value||'';
+  if(b.id==='aMode'){showAuth(authMode==='signup'?'login':'signup');return}
+  if(b.id==='aLocal'){try{localStorage.setItem('summit-local','1')}catch(x){}hideAuth();toast('A usar só neste aparelho. Entra na nuvem em ⚙ Gerir divisões.');return}
+  if(b.id==='aOut'){await sb.auth.signOut();try{localStorage.removeItem('summit-local')}catch(x){}return}
+  if(b.id==='aForgot'){if(!email){aMsg('Escreve primeiro o teu email.','err');return}
+    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:appUrl()});aMsg(r.error?'Não foi possível enviar: '+r.error.message:'Enviámos um link para '+email+'. Abre-o neste aparelho para escolheres a nova palavra-passe.',r.error?'err':'ok');return}
+  b.disabled=true;
+  try{
+    if(authMode==='recover'){if(pass.length<6)throw new Error('A palavra-passe tem de ter pelo menos 6 caracteres.');const r=await sb.auth.updateUser({password:pass});if(r.error)throw r.error;hideAuth();toast('Palavra-passe alterada.');return}
+    if(!email||!pass)throw new Error('Escreve o email e a palavra-passe.');
+    if(authMode==='signup'){if(pass.length<6)throw new Error('A palavra-passe tem de ter pelo menos 6 caracteres.');
+      const r=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:appUrl()}});if(r.error)throw r.error;
+      if(r.data&&r.data.session){hideAuth()}else{showAuth('login');$('#aEmail').value=email;aMsg('Conta criada. Abre o email de confirmação que te enviámos e depois entra aqui.','ok')}return}
+    const r=await sb.auth.signInWithPassword({email,password:pass});
+    if(r.error){const m=r.error.message||'';throw new Error(/confirm/i.test(m)?'Ainda não confirmaste o email. Abre o link que te enviámos.':/invalid/i.test(m)?'Email ou palavra-passe errados. Se nunca criaste conta, toca em "Primeira vez? Criar conta".':m)}
+    try{localStorage.removeItem('summit-local')}catch(x){}
+  }catch(err){aMsg(err.message||String(err),'err')}finally{b.disabled=false}});
 
 /* ---------- derived ---------- */
 const activeGoals=()=>S.goals.filter(g=>!g.archived&&!g.doneAt);
@@ -683,8 +754,9 @@ function viewAcoes(){
      <button class="btn sm ghost" data-act="aSortAZ" style="align-self:flex-start">Ordenar de A a Z</button>`:''}</section>`:''}
    <div class="divs ${ui.divF?'single':''}">${ui.divF?(()=>{const d=divs.find(a=>a.id===ui.divF);return d?dv(d,S.areas.indexOf(d)):''})():ui.tab==='acoes'?bucketDiv(all,'10m','10M','b10')+bucketDiv(all,'urgente','Urgente','burg')+bucketDiv(all,'actions','Actions','bact'):(()=>{const ds=divs.filter(a=>list.some(i=>i.area===a.id&&(h==='delegar'||!i.delegated)));
      return ds.length?ds.map(dv).join(''):`<section class="panel sunk" style="grid-column:1/-1"><div class="empty-s">Nada em "${esc((HZ.find(x=>x[0]===h)||['',''])[1])}". Adiciona no FEED acima.</div></section>`})()}
-    ${ui.manage||!S.items.length?`<section class="panel" style="grid-column:1/-1"><div class="panel-h"><h3>Cópia de segurança</h3><span class="muted" style="font-size:12.5px">${S.items.length} tarefas neste aparelho</span></div>
-     <div class="muted" style="font-size:13px">Os dados ficam guardados só neste aparelho. Exporta de vez em quando para não os perderes, e importa para os passares para outro aparelho.</div>
+    ${ui.manage||!S.items.length?`<section class="panel" style="grid-column:1/-1"><div class="panel-h"><h3>Cópia de segurança</h3><span class="muted" style="font-size:12.5px">${S.items.length} tarefas</span></div>
+     <div class="muted" style="font-size:13px">${me?`Sessão iniciada como <b>${esc(me.email)}</b>. As tarefas ficam na nuvem e iguais em todos os aparelhos onde entrares.`:'Os dados estão guardados só neste aparelho. Entra na tua conta para os teres também no computador e noutro telemóvel.'}</div>
+     <div class="chips">${me?'<button class="btn sm ghost" id="aOut">Terminar sessão</button>':'<button class="btn sm" data-act="openAuth">Entrar na conta</button>'}</div>
      <div class="chips"><button class="btn pri" data-act="bkExport">Exportar dados</button><label class="btn" for="bkFile" style="cursor:pointer">Importar dados</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
      ${ui.bkMsg?`<div class="alert">${esc(ui.bkMsg)}</div>`:''}</section>`:''}
     ${ui.manage?`<section class="panel sunk"><div class="eyebrow">Nova divisão</div><div class="inrow"><input type="text" id="newDiv" placeholder="Ex.: Viagens, Saúde…"><button class="btn" data-act="aNewDiv">Criar</button></div>
@@ -909,6 +981,7 @@ document.addEventListener('click',e=>{
    case 'bkExport':{const data=JSON.stringify({app:'summit',exported:new Date().toISOString(),state:S});const name='summit-dados-'+T()+'.json';
      try{const file=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Summit — dados'}).catch(()=>{});return}}catch(e){}
      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Ficheiro exportado.');return}
+   case 'openAuth':showAuth('login');return;
    case 'subF':ui.subF=ui.subF||{};ui.subF[id]=(b.dataset.s&&ui.subF[id]===b.dataset.s)?'':b.dataset.s;render();return;
    case 'subEd':ui.subEd=ui.subEd===id?'':id;render();{const n=document.getElementById('subn-'+id);if(n)n.focus()}return;
    case 'subAdd':{const a=S.areas.find(x=>x.id===id);const n=val('subn-'+id).trim();if(a&&n){a.subs=sortSubs([...(a.subs||[]),n]);if(val('subc-'+id)){a.subCat=a.subCat||{};a.subCat[n]=val('subc-'+id)}persist();render();const f=document.getElementById('subn-'+id);if(f)f.focus()}return}
