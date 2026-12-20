@@ -686,7 +686,6 @@ function actEditor(i,ctx){const gs=activeGoals();
    <div class="field"><label for="ae-c">Categoria</label><select id="ae-c">${catOpts(i.area,itemCat(i),'Sem categoria')}</select></div>
    <div class="field"><label for="ae-s">Subcategoria</label><select id="ae-s">${subOpts(i.area,i.sub,'Sem subcategoria',itemCat(i))}</select></div>
    <div class="field"><label for="ae-ty">Tipo</label><select id="ae-ty">${typeOpts(typeOf(i),false)}</select></div>
-   <div class="field"><label for="ae-dia">Dia</label><select id="ae-dia">${dayOpts(i.delegated?'':i.today||'')}</select></div>
    <div class="field"><label for="ae-h">Execução</label><select id="ae-h">${HOPTS.map(o=>`<option value="${o[0]}" ${hzOf(i)===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
    <div class="field"><label for="ae-d">Prazo</label><input type="date" id="ae-d" value="${esc(i.due||'')}"></div>
    <div class="field"><label for="ae-w">Delegado a</label><input type="text" id="ae-w" value="${esc(i.who||'')}" placeholder="Nome"></div>
@@ -730,9 +729,6 @@ function delegDiv(all){
    <div>${its.length?grouped(its,'deleg'):'<div class="empty-s">Nada delegado. Escolhe "Delegar" no horizonte ao criar a ação, ou toca no texto de uma ação para a delegar.</div>'}</div>
   </section>`}
 function qaArea(){const d=ui.divF&&ui.divF!=='_none'?ui.divF:'';return (S.areas.find(a=>a.id===d)||{}).id||''}
-function dayOpts(sel){const lab=['Hoje','Amanhã','Depois de amanhã'];const ks=[0,1,2].map(dayKey);
-  let h='<option value="">Dia…</option>'+ks.map((k,n)=>{const d=new Date();d.setDate(d.getDate()+n);return `<option value="${k}" ${sel===k?'selected':''}>${lab[n]} · ${d.toLocaleDateString('pt-PT',{weekday:'short',day:'numeric'}).replace('.','')}</option>`}).join('');
-  if(sel&&!ks.includes(sel))h+=`<option value="${sel}" selected>${fmtD(sel)}</option>`;return h}
 function dayKey(n){const d=new Date();d.setDate(d.getDate()+n);return dkey(d)}
 function bRank(i){const b=bucketOf(i);return b==='urgente'?0:b==='10m'?1:2}
 function viewDias(){
@@ -755,12 +751,12 @@ function viewDias(){
       <span class="mono" style="font-size:13px">${dn}/${its.length}</span></div>
       ${its.length?`<div class="bar" style="margin:0"><i style="width:${its.length?Math.round(dn/its.length*100):0}%"></i></div>`:''}
       ${open>5?`<div class="alert">${open} tarefas para ${d.n===0?'hoje':d.label.toLowerCase()}. Escolhe as que fazem mesmo avançar.</div>`:''}
-      <div class="list">${rows||`<div class="empty-s">Nada para ${d.n===0?'hoje':d.label.toLowerCase()}. Escolhe o dia no FEED.</div>`}</div>
-
+      <div class="list">${rows||`<div class="empty-s">Nada escolhido para ${d.n===0?'hoje':d.label.toLowerCase()}.</div>`}</div>
+      ${picking?picker:`<button class="btn" data-act="dPick" data-d="${d.k}" style="align-self:flex-start">+ Escolher tarefas</button>`}
     </section>`};
   const unplanned=all.filter(i=>!i.done&&!keys.includes(i.today)).length;
   return `<div class="col"><div class="days">${days.map(col).join('')}</div>
-    <div class="muted" style="font-size:12.5px">${unplanned} tarefas sem dia. O dia escolhe-se no FEED, ao criar a tarefa ou em Alterar. O que não fizeres num dia passa sozinho para o dia seguinte.</div></div>`}
+    <div class="muted" style="font-size:12.5px">${unplanned} tarefas por escolher. O que não fizeres num dia passa sozinho para o dia seguinte.</div></div>`}
 function viewAcoes(){
   const all=actionsAll();const open=all.filter(i=>!i.done);const h=ui.af;
   const cnt=k=>all.filter(i=>matchH(i,k)&&(k==='feitas'||!i.done)).length;
@@ -801,7 +797,6 @@ function viewAcoes(){
      <select id="qa-c" aria-label="Categoria" ${catsOf(qaArea()).length?'':'hidden'}>${catOpts(qaArea(),'','Categoria…')}</select>
      <select id="qa-s" aria-label="Subcategoria" ${subsOf(qaArea()).length?'':'hidden'}>${subOpts(qaArea(),'','Subcategoria…')}</select>
      <select id="qa-t" aria-label="Tipo">${typeOpts('',true)}</select>
-     <select id="qa-dia" aria-label="Dia">${dayOpts('')}</select>
      <select id="qa-h" aria-label="Horizonte">${HOPTS.map(o=>`<option value="${o[0]}" ${o[0]===(ui.tab==='acoes'||ui.tab==='executadas'?'':ui.tab)?'selected':''}>${o[1]}</option>`).join('')}</select>
      <input type="text" id="qa-w" placeholder="Delegar a quem?" aria-label="Delegar a quem" ${ui.tab==='delegar'?'':'hidden'}>
      <input type="date" id="qa-d" aria-label="Prazo">
@@ -1003,12 +998,12 @@ document.addEventListener('click',e=>{
    case 'confirmDel':{if(!it)return;it.verdict='delegar';it.who=val('pwho').trim();it.today=null;ui.pending=null;persist();render();toast('Delegado. Acompanha na coluna ao lado.');return}
    case 'confirmAcao':{if(!it)return;if(!it.type)it.type=guessType(it.t);const hz=val('ph');it.verdict='acao';it.area=val('pa');it.h=hz==='hoje'?null:hz;if(hz==='hoje')it.today=T();ui.pending=null;persist();render();toast('Ação em '+areaName(it.area)+'.');return}
    case 'aFilter':ui.af=b.dataset.h;ui.editId='';render();return;
-   case 'qaAdd':{const hz=val('qa-h');const ar=val('qa-a');if(!ar){toast('Escolhe o assunto.');const f=document.getElementById('qa-a');if(f)f.focus();return}const qw=val('qa-w').trim();if(hz==='delegar'&&!qw){toast('Indica a quem delegas.');const f=document.getElementById('qa-w');if(f)f.focus();return}const qs=subsOf(ar).includes(val('qa-s'))?val('qa-s'):'';const x=capture(val('qa'),{sub:qs,cat:(qs&&catOfSub(ar,qs))||(catsOf(ar).includes(val('qa-c'))?val('qa-c'):''),type:val('qa-t')||guessType(val('qa')),verdict:'acao',area:ar,...hzFields(hz),...(hz==='delegar'?{delegated:true,who:qw,h:'espera'}:{}),...(hz!=='delegar'&&val('qa-dia')?{today:val('qa-dia')}:{}),due:val('qa-d')||null});
+   case 'qaAdd':{const hz=val('qa-h');const ar=val('qa-a');if(!ar){toast('Escolhe o assunto.');const f=document.getElementById('qa-a');if(f)f.focus();return}const qw=val('qa-w').trim();if(hz==='delegar'&&!qw){toast('Indica a quem delegas.');const f=document.getElementById('qa-w');if(f)f.focus();return}const qs=subsOf(ar).includes(val('qa-s'))?val('qa-s'):'';const x=capture(val('qa'),{sub:qs,cat:(qs&&catOfSub(ar,qs))||(catsOf(ar).includes(val('qa-c'))?val('qa-c'):''),type:val('qa-t')||guessType(val('qa')),verdict:'acao',area:ar,...hzFields(hz),...(hz==='delegar'?{delegated:true,who:qw,h:'espera'}:{}),due:val('qa-d')||null});
      if(x){ui.lastArea=ar;persist();render();toast('Ação adicionada a '+areaName(ar)+'.');const q=document.getElementById('qa');if(q)q.focus()}return}
    case 'aAdd':{const h=ui.af;const sb=val('adds-'+id)||'';const x=capture(val('add-'+id),{sub:sb,cat:(sb&&catOfSub(id,sb))||val('addc-'+id)||'',type:val('addt-'+id)||guessType(val('add-'+id)),verdict:'acao',area:id,...hzFields(h),due:null});
      if(x){persist();render();const n=document.getElementById('add-'+id);if(n)n.focus()}return}
    case 'aEdit':{const c=b.dataset.ctx||'';const same=ui.editId===id&&(ui.editCtx||'')===c;ui.editId=same?'':id;ui.editCtx=c;ui.altId='';ui.delAsk='';render();if(!same){const n=document.getElementById('ae-n');if(n){n.focus();n.selectionStart=n.selectionEnd=n.value.length}}return}
-   case 'aSave':{if(!it)return;const t=val('ae-t').trim();if(t)it.t=t;it.area=val('ae-a');{const hv=val('ae-h');const hf=hzFields(hv);if(hv==='delegar'){if(!val('ae-w').trim()){toast('Indica a quem delegas.');return}it.delegated=true;it.h='espera';it.today=null}else{it.delegated=false;it.h=hf.h;const nd=val('ae-dia')||null;if(it.today!==nd)it.origDay=null;it.today=nd}}it.due=val('ae-d')||null;it.who=val('ae-w').trim();it.type=val('ae-ty')||'acao';it.sub=subsOf(it.area).includes(val('ae-s'))?val('ae-s'):'';it.cat=(it.sub&&catOfSub(it.area,it.sub))||(catsOf(it.area).includes(val('ae-c'))?val('ae-c'):'');
+   case 'aSave':{if(!it)return;const t=val('ae-t').trim();if(t)it.t=t;it.area=val('ae-a');{const hv=val('ae-h');const hf=hzFields(hv);if(hv==='delegar'){if(!val('ae-w').trim()){toast('Indica a quem delegas.');return}it.delegated=true;it.h='espera';it.today=null}else{it.delegated=false;it.h=hf.h;if(it.today!==hf.today)it.origDay=null;it.today=hf.today}}it.due=val('ae-d')||null;it.who=val('ae-w').trim();it.type=val('ae-ty')||'acao';it.sub=subsOf(it.area).includes(val('ae-s'))?val('ae-s'):'';it.cat=(it.sub&&catOfSub(it.area,it.sub))||(catsOf(it.area).includes(val('ae-c'))?val('ae-c'):'');
      const g=val('ae-g');if(g){if(it.goalId!==g){it.goalId=g;it.order=stepsOf(g).length}it.verdict='cume'}else{it.goalId=null;if(it.verdict==='cume')it.verdict='acao'}
      ui.editId='';ui.altId='';persist();render();toast('Tarefa alterada.');return}
    case 'aNewDiv':{const n=val('newDiv').trim();if(n){S.areas.push({id:'a'+uid(),name:n});persist();render();toast('Divisão "'+n+'" criada.')}return}
